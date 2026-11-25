@@ -213,6 +213,40 @@
     .combo-lista { max-height: 50vh; }
   }
   @media (max-width: 1000px) { .layout-pedido { grid-template-columns: 1fr; } .resumo { position: static; } .grade .largo { grid-column: span 1; } }
+  /* aba Lotes: grade que se ajusta à largura, sem rolagem lateral */
+  .lotes-grade { display: flex; flex-direction: column; gap: 4px; }
+  .lote-lin { display: grid; grid-template-columns: 30px minmax(140px,1.3fr) minmax(140px,1.3fr) 158px 118px 66px 108px 168px minmax(150px,1fr) 92px; gap: 6px; align-items: center; padding: 4px 6px; border-radius: 8px; border-left: 3px solid transparent; }
+  .lote-lin:not(.lote-cab):hover { background: #f8fafc; }
+  .lote-cab { background: var(--azul-claro); font-size: .78rem; font-weight: 700; color: var(--texto); padding: 8px 6px; position: sticky; top: 0; z-index: 2; }
+  .lote-cab .n { text-align: right; }
+  .lote-lin .lc { min-width: 0; gap: 2px; }
+  .lote-lin .lc > span { display: none; }
+  .lote-lin input, .lote-lin select { width: 100%; min-width: 0; padding: 6px 8px; font-size: .84rem; text-overflow: ellipsis; }
+  .lote-lin input.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .lote-lin output { display: block; font-size: .84rem; font-weight: 400; color: var(--texto); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lote-lin .lc-valor output { text-align: right; }
+  .lc-num { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--azul); }
+  .lote-lin.alterada { background: var(--laranja-claro); border-left-color: var(--laranja); }
+  .lote-lin .mudou { border-color: var(--laranja); background: #fffaf2; }
+  .barra-lotes { position: sticky; bottom: 0; z-index: 3; margin: 12px -20px -18px; padding: 12px 20px; background: #fff; border-top: 2px solid var(--laranja); box-shadow: 0 -6px 16px rgba(0,0,0,.08); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-radius: 0 0 var(--raio) var(--raio); font-weight: 600; color: #6b3a00; }
+  .barra-lotes[hidden] { display: none; }
+  .barra-lotes .acoes { display: flex; gap: 8px; margin-left: auto; }
+  @media (max-width: 1340px) {
+    .lote-cab { display: none; }
+    .lotes-grade { gap: 10px; }
+    .lote-lin { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; border: 1px solid var(--borda); border-left-width: 3px; padding: 10px 12px; }
+    .lote-lin .lc > span { display: block; font-size: .72rem; }
+    .lc-num { grid-column: 1 / -1; font-size: .95rem; }
+    .lc-num::before { content: "Lote "; }
+    .lote-lin .lc-nome, .lote-lin .lc-fornecedor { grid-column: span 2; }
+    .lote-lin .lc-valor output { text-align: left; padding: 6px 0; }
+  }
+  @media (max-width: 520px) {
+    .lote-lin { grid-template-columns: 1fr 1fr; }
+    .lote-lin .lc-nome, .lote-lin .lc-fornecedor, .lote-lin .lc-processoSei, .lote-lin .lc-cnpj { grid-column: 1 / -1; }
+    .barra-lotes { margin: 12px -14px -14px; padding: 10px 14px; }
+    .barra-lotes .acoes { width: 100%; } .barra-lotes .acoes .btn { flex: 1; }
+  }
 </style>
 </head>
 <body>

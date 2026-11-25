@@ -17,11 +17,11 @@
   D.itens.forEach(function (i) { i.curta = curta(i.descricao); i.busca = normalizarTexto(i.codigo + " " + i.descricao); IDX[i.codigo] = i; });
 
   var STATUS = {
-    rascunho: "Rascunho", enviado: "Enviado à CLIC", aprovado: "Aprovado — OS emitida",
+    rascunho: "Rascunho", enviado: "Enviado para aprovação", aprovado: "Aprovado",
     em_fiscalizacao: "Em fiscalização", encerrado: "Encerrado", cancelado: "Cancelado"
   };
   var CONTA_NO_SAQUE = ["enviado", "aprovado", "em_fiscalizacao", "encerrado"];
-  var PERFIS = { unidade: "Unidade demandante", gestor: "Gestor (CLIC)", fiscal: "Fiscal", consulta: "Consulta", governanca: "Governança (somente leitura)" };
+  var PERFIS = { unidade: "Unidade demandante", gestor: "Gestor (CLIC/CPLAM)", fiscal: "Fiscal", consulta: "Consulta", governanca: "Governança (somente leitura)" };
   function somenteLeitura() { return !!eu && eu.perfil === "governanca"; }
 
   // ---------- utilidades ----------
@@ -131,6 +131,15 @@
     return "—";
   }
   function nomeUsuario(id) { var u = usuarios.filter(function (x) { return x.uid === id; })[0]; return u ? u.nome : ""; }
+  // nomes dos fiscais do pedido (gravados junto com a designação, para que todos os perfis os vejam)
+  function nomesFiscaisDe(p) {
+    var info = p.fiscaisInfo || [];
+    return (p.fiscais || []).map(function (id) { var i = info.filter(function (x) { return x.uid === id; })[0]; return i ? i.nome : nomeUsuario(id); }).filter(Boolean);
+  }
+  // A unidade demandante registra a OS e designa os fiscais depois que o pedido é aprovado (CLIC/CPLAM)
+  function podeRegistrarOS(p) {
+    return !!eu && eu.perfil === "unidade" && p.orgao === eu.orgao && p.unidade === eu.unidade && ["aprovado", "em_fiscalizacao"].indexOf(p.status) >= 0;
+  }
 
   function podeEditar(p) {
     if (!eu) return false;
@@ -202,7 +211,7 @@
       return;
     }
     if (s.estado === "pendente") {
-      el.innerHTML = '<div class="card"><h2>Cadastro aguardando aprovação</h2><p class="dica">Seu cadastro foi recebido. Um gestor da CLIC precisa aprová-lo e definir seu perfil de acesso. Depois disso, entre novamente.</p>' +
+      el.innerHTML = '<div class="card"><h2>Cadastro aguardando aprovação</h2><p class="dica">Seu cadastro foi recebido. O gestor (CLIC/CPLAM) precisa aprová-lo e definir seu perfil de acesso. Depois disso, entre novamente.</p>' +
         '<div class="linha-acoes"><button class="btn" id="ac-recarregar">Verificar novamente</button><button class="btn sec" id="ac-sair">Sair</button></div></div>';
       document.getElementById("ac-recarregar").onclick = function () { location.reload(); };
       document.getElementById("ac-sair").onclick = function () { N.sair(); };
@@ -263,6 +272,11 @@
     var b = e.target.closest("button[data-aba]"); if (b) abrirAba(b.dataset.aba);
   });
   function abrirAba(nome) {
+    if (abaAtual === "lotes" && nome !== "lotes" && lotesAlterados().length &&
+      !confirm("Há lotes com alterações não salvas. Sair da aba e descartá-las?")) {
+      document.querySelectorAll("#menu button").forEach(function (b) { b.classList.toggle("ativo", b.dataset.aba === "lotes"); });
+      return;
+    }
     abaAtual = nome;
     document.body.classList.toggle("com-barra", nome === "pedido");
     document.querySelectorAll("#menu button").forEach(function (b) { b.classList.toggle("ativo", b.dataset.aba === nome); if (b.dataset.aba === nome && b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "center" }); });
@@ -292,7 +306,7 @@
     el.innerHTML =
       (rascunho.id ? '<div class="faixa-leitura">Pedido <b>' + esc(rascunho.numero) + "</b> · " + selStatus(rascunho.status) +
         (rascunho.autorNome ? " · criado por " + esc(rascunho.autorNome) : "") + (rascunho.os && rascunho.os.numero ? " · OS nº " + esc(rascunho.os.numero) : "") +
-        (leitura ? " · <b>somente leitura</b>" + (eu.perfil === "unidade" ? " (só o autor edita, e apenas até a aprovação da CLIC)" : "") : "") + "</div>" : "") +
+        (leitura ? " · <b>somente leitura</b>" + (eu.perfil === "unidade" ? " (só o autor edita, e apenas até a aprovação do pedido)" : "") : "") + "</div>" : "") +
       '<div class="layout-pedido"><div>' +
       '<div class="card"><h2>1. Identificação do pedido</h2><p class="dica">Dados da unidade e do evento, usados na Ordem de Serviço e na planilha de fiscalização.</p>' +
       '<div class="grade">' +
@@ -410,7 +424,7 @@
     var botoes = "";
     if (!leitura) {
       if (eu.perfil === "unidade") {
-        botoes = '<button class="btn" data-acao="enviar">' + (rascunho.status === "enviado" ? "Salvar alterações (já enviado)" : "Enviar à CLIC") + "</button>" +
+        botoes = '<button class="btn" data-acao="enviar">' + (rascunho.status === "enviado" ? "Salvar alterações (já enviado)" : "Enviar para aprovação") + "</button>" +
           (rascunho.status !== "enviado" ? '<button class="btn sec" data-acao="salvar">Salvar rascunho</button>' : "");
       } else botoes = '<button class="btn" data-acao="salvar">' + (rascunho.id ? "Salvar alterações" : "Salvar pedido") + "</button>";
     }
@@ -487,8 +501,8 @@
     if (lote && !loteHomologado(lote)) return toast("Só é possível incluir no pedido um lote homologado. O lote " + nn(lote.numero) + " está como " + lote.status + ".");
     if (!rascunho.estruturas.reduce(function (s, e) { return s + e.itens.length; }, 0)) erros.push("ao menos uma composição");
     if (erros.length) return toast("Falta preencher: " + erros.join(", ") + ".");
-    if (!lote.fornecedor) return toast("O lote escolhido ainda não tem fornecedor cadastrado pela CLIC.");
-    if (enviar && rascunho.status !== "enviado" && !confirm("Enviar o pedido à CLIC? Você ainda poderá editá-lo até a aprovação.")) return;
+    if (!lote.fornecedor) return toast("O lote escolhido ainda não tem fornecedor cadastrado pelo gestor (CLIC/CPLAM).");
+    if (enviar && rascunho.status !== "enviado" && !confirm("Enviar o pedido para aprovação? Você ainda poderá editá-lo até a aprovação.")) return;
 
     var res = calcularRascunho();
     var p = clonar(rascunho);
@@ -516,7 +530,7 @@
       rascunho = p; salvarRascunho();
       N.registrar(novo ? "pedido_criado" : (enviar ? "pedido_enviado" : "pedido_alterado"), p.numero, rs(res.total) + " · " + STATUS[p.status]);
       renderPedido();
-      toast("Pedido " + p.numero + (enviar ? " enviado à CLIC" : " salvo") + ": " + rs(res.total));
+      toast("Pedido " + p.numero + (enviar ? " enviado para aprovação" : " salvo") + ": " + rs(res.total));
     }, function (er) { toast("Não foi possível salvar: " + er.message); }).then(function () { ocupado(botao, false); });
   }
 
@@ -575,7 +589,10 @@
     toast(cod + " adicionada (" + numCurto(qtd) + " " + IDX[cod].unidade + ").");
     var b = document.getElementById("m-busca"); b.focus(); b.select();
   }
-  modalEl.addEventListener("input", function (e) { if (e.target.id === "m-busca") { busca.termo = e.target.value; desenharBusca(); } });
+  modalEl.addEventListener("input", function (e) {
+    if (e.target.id === "m-busca") { busca.termo = e.target.value; desenharBusca(); }
+    if (e.target.id === "o-busca") { var t = normalizarTexto(e.target.value.trim()); modalEl.querySelectorAll("#o-lista label").forEach(function (l) { l.style.display = !t || l.dataset.busca.indexOf(t) >= 0 ? "" : "none"; }); }
+  });
   modalEl.addEventListener("change", function (e) {
     if (e.target.id === "m-grupo") { busca.grupo = e.target.value; desenharBusca(); }
     if (e.target.id === "m-tipo") { busca.tipo = e.target.value; desenharBusca(); }
@@ -586,6 +603,7 @@
     if (b.dataset.acao === "fechar-modal") fecharModal();
     else if (b.dataset.acao === "m-add") adicionarDaBusca(b.dataset.cod);
     else if (b.dataset.acao === "gerir-salvar") salvarGestao(b);
+    else if (b.dataset.acao === "os-salvar") salvarOsFiscais(b);
     else if (b.dataset.acao === "ver-local") { var pv = pedidoVisto; abrirMapaLocal(pv, Number(b.dataset.idx), function () { abrirVisualizacao(pv); }); }
   });
   modalEl.addEventListener("keydown", function (e) {
@@ -798,7 +816,7 @@
       '<label class="inline">De <input type="date" id="d-de" value="' + esc(filtroDash.de) + '"></label><label class="inline">Até <input type="date" id="d-ate" value="' + esc(filtroDash.ate) + '"></label>' +
       '<button class="btn sec" data-acao="d-limpar">Limpar filtros</button></div></div>' +
       '<div class="kpis">' +
-      kpi("Pedidos", lista.length) + kpi("Estruturas", nEst) + kpi("Valor dos pedidos", rs(total)) + kpi("Aprovado (OS emitida)", rs(aprovado)) + kpi("Municípios", Object.keys(municipios).length) +
+      kpi("Pedidos", lista.length) + kpi("Estruturas", nEst) + kpi("Valor dos pedidos", rs(total)) + kpi("Aprovado", rs(aprovado)) + kpi("Municípios", Object.keys(municipios).length) +
       kpi("Lotes ≥ 80% comprometidos", lotes80.length, lotes80.length ? "critical" : "") + "</div>" +
       (alertas.length ? '<div class="card"><h3>Alertas de governança</h3><ul class="alertas">' + alertas.map(function (al) {
         return '<li class="al-' + al[0] + '"><span class="al-tag">' + ROT[al[0]] + "</span> " + esc(al[1]) + (al[2].length ? '<small>' + esc(al[2].slice(0, 12).join(", ")) + (al[2].length > 12 ? "…" : "") + "</small>" : "") + "</li>";
@@ -816,7 +834,7 @@
         ests.map(function (e) {
           return "<tr><td>" + esc(e.est.nome) + '</td><td class="num">' + e.qtd + '</td><td class="cod">' + esc(e.p.numero) + "</td><td>" + selStatus(e.p.status) + "</td><td>" + esc(e.p.orgao + " / " + e.p.unidade) + "</td><td>" + esc(e.p.evento) +
             "</td><td>" + esc(e.p.municipio || "") + "</td><td>" + dataBR(e.p.inicio) + (e.p.fim ? " a " + dataBR(e.p.fim) : "") + "</td><td>" + (e.p.lote ? nn(e.p.lote.numero) : "") + '</td><td class="num">' + num(e.valor) + '</td><td title="' + esc(descreverLocal(e.local)) + '">' +
-            (e.local ? "📍 " + esc(e.local.perfil ? (e.local.perfil === "fiscal" ? "fiscal" : e.local.perfil === "gestor" ? "CLIC" : "unidade") : "") : "—") + "</td></tr>";
+            (e.local ? "📍 " + esc(e.local.perfil ? (e.local.perfil === "fiscal" ? "fiscal" : e.local.perfil === "gestor" ? "gestor" : "unidade") : "") : "—") + "</td></tr>";
         }).join("") + "</tbody></table></div>" : '<div class="vazio">Nenhuma estrutura para os filtros escolhidos.</div>') + "</div>";
 
     // mapa
@@ -874,18 +892,19 @@
       var acoes = '<button class="btn sec peq" data-acao="abrir" data-id="' + p.id + '">' + (podeEditar(p) ? "Abrir / editar" : (eu.perfil === "fiscal" && podeMarcarLocal(p) ? "Ver / marcar locais" : "Ver")) + "</button>" +
         '<button class="btn peq" data-acao="xlsx" data-id="' + p.id + '">Planilha</button>';
       if (eu.perfil === "gestor") acoes += '<button class="btn sec peq" data-acao="gerir" data-id="' + p.id + '">Gerir</button>';
+      if (podeRegistrarOS(p)) acoes += '<button class="btn peq" data-acao="os-fiscais" data-id="' + p.id + '">' + (p.os && p.os.numero ? "OS e fiscais" : "Registrar OS e fiscais") + "</button>";
       if ((eu.perfil === "gestor") || (eu.perfil === "unidade" && p.autorUid === eu.uid && p.status === "rascunho"))
         acoes += '<button class="btn perigo peq" data-acao="excluir" data-id="' + p.id + '">Excluir</button>';
       return '<tr><td class="cod">' + esc(p.numero) + "</td><td>" + selStatus(p.status) + "</td><td>" + esc(p.orgao) + " / " + esc(p.unidade) +
         '<br><small style="color:var(--suave)">' + esc(p.autorNome || "") + "</small></td><td>" + esc(p.evento) + (p.municipio ? '<br><small style="color:var(--suave)">' + esc(p.municipio) + "</small>" : "") +
         "</td><td>" + esc(rotuloLoteAta(p)) + '</td><td class="num">' + p.dias + '</td><td class="num"><b>' + num(r.total) + "</b></td>" +
-        "<td>" + (p.os && p.os.numero ? esc(p.os.numero) : "—") + '</td><td><div class="linha-acoes">' + acoes + "</div></td></tr>";
+        "<td>" + (p.os && p.os.numero ? esc(p.os.numero) : "—") + (nomesFiscaisDe(p).length ? '<br><small style="color:var(--suave)">Fiscal: ' + esc(nomesFiscaisDe(p).join(", ")) + "</small>" : "") + '</td><td><div class="linha-acoes">' + acoes + "</div></td></tr>";
     }).join("");
     var opSt = '<option value="">Todas as situações</option>' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (filtroPedidos.status === s ? " selected" : "") + ">" + STATUS[s] + "</option>"; }).join("");
     el.innerHTML = '<div class="card"><h2>' + esc(abasDoPerfil().filter(function (a) { return a[0] === "pedidos"; })[0][1]) + "</h2>" +
       '<p class="dica">' + ({
-        unidade: "Pedidos da sua unidade. Só o autor edita, e apenas até a aprovação da CLIC. Os colegas da unidade veem os pedidos em modo leitura.",
-        gestor: "Todos os pedidos. Use \"Gerir\" para aprovar, emitir a OS, designar fiscais e mudar a situação.",
+        unidade: "Pedidos da sua unidade. Só o autor edita, e apenas até a aprovação do pedido (CLIC/CPLAM). Depois de aprovado, qualquer usuário da unidade registra a OS e designa os fiscais pelo botão \"Registrar OS e fiscais\".",
+        gestor: "Todos os pedidos. Use \"Gerir\" para acompanhar, aprovar e mudar a situação. A OS e os fiscais são registrados pela unidade demandante.",
         fiscal: "Pedidos para os quais você foi designado como fiscal.", consulta: "Todos os pedidos, somente leitura.", governanca: "Todos os pedidos, somente leitura (perfil Governança)."
       })[eu.perfil] + "</p>" +
       '<div class="filtros"><input id="fp-texto" type="search" placeholder="Buscar por número, órgão, evento, município, lote, ata ou fornecedor" value="' + esc(filtroPedidos.texto) + '">' +
@@ -905,6 +924,7 @@
     if (a === "abrir") { rascunho = clonar(p); salvarRascunho(); if (abasDoPerfil().some(function (x) { return x[0] === "pedido"; })) abrirAba("pedido"); else abrirVisualizacao(p); }
     else if (a === "xlsx") gerarPlanilhaFiscalizacao(p);
     else if (a === "gerir") abrirGestao(p);
+    else if (a === "os-fiscais") abrirOsFiscais(p, b);
     else if (a === "excluir") {
       if (!confirm("Excluir o pedido " + p.numero + "? Esta ação não pode ser desfeita.")) return;
       N.excluirPedido(p.id).then(function () {
@@ -931,41 +951,74 @@
     modalEl.classList.add("aberto"); document.body.style.overflow = "hidden";
   }
 
-  // ---------- gestão do pedido (gestor) ----------
+  // ---------- gestão do pedido (gestor = CLIC/CPLAM: acompanha e aprova) ----------
   var pedidoEmGestao = null;
   function abrirGestao(p) {
     pedidoEmGestao = p;
-    var fiscais = usuarios.filter(function (u) { return u.perfil === "fiscal" && u.ativo; });
+    var nf = nomesFiscaisDe(p);
     modalEl.dataset.tipo = "gestao";
     modalEl.innerHTML = '<div class="modal-caixa" style="width:min(720px,100%)"><div class="modal-topo"><div><h2>Gerir pedido ' + esc(p.numero) + '</h2><p class="dica" style="margin:0">' +
       esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + rs(calcularSalvo(p).total) + "</p></div>" +
       '<button class="btn sec" data-acao="fechar-modal">Cancelar</button></div><div class="m-res"><div class="grade">' +
       '<label>Situação<select id="g-status">' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (p.status === s ? " selected" : "") + ">" + STATUS[s] + "</option>"; }).join("") + "</select></label>" +
-      '<label>Nº da OS<input id="g-os" value="' + esc(p.os && p.os.numero || "") + '" placeholder="Ex.: 015/2027"></label>' +
-      '<label>Data da OS<input id="g-os-data" type="date" value="' + esc(p.os && p.os.data || "") + '"></label>' +
       '<label>Nº do contrato (opcional)<input id="g-contrato" value="' + esc(p.contrato || "") + '"></label></div>' +
-      '<h3 style="margin:16px 0 6px;font-size:.95rem">Fiscais designados</h3>' +
-      (fiscais.length ? '<div class="checks">' + fiscais.map(function (u) {
-        return '<label><input type="checkbox" class="g-fiscal" value="' + u.uid + '"' + ((p.fiscais || []).indexOf(u.uid) >= 0 ? " checked" : "") + "> " + esc(u.nome) + " <small>(" + esc(u.orgao || "") + ")</small></label>";
-      }).join("") + "</div>" : '<p class="dica">Nenhum usuário com perfil "Fiscal" ativo. Defina o perfil na aba Usuários.</p>') +
-      '<p class="dica" style="margin-top:10px">Ao marcar "Aprovado — OS emitida", a unidade deixa de poder editar o pedido.</p>' +
+      '<div class="ata-info" style="margin-top:14px"><b>Registrado pela unidade demandante</b><br>OS: ' + (p.os && p.os.numero ? esc(p.os.numero) + (p.os.data ? " de " + dataBR(p.os.data) : "") : "ainda não registrada") +
+      "<br>Fiscais: " + (nf.length ? esc(nf.join(", ")) : "ainda não designados") + "</div>" +
+      '<p class="dica" style="margin-top:10px">Ao marcar "Aprovado", o autor deixa de poder editar o pedido e a unidade demandante passa a poder registrar a OS e designar os fiscais.</p>' +
       '<div class="linha-acoes"><button class="btn" data-acao="gerir-salvar">Salvar</button></div></div></div>';
     modalEl.classList.add("aberto"); document.body.style.overflow = "hidden";
   }
   function salvarGestao(botao) {
     var p = pedidoEmGestao;
+    var campos = { status: document.getElementById("g-status").value, contrato: document.getElementById("g-contrato").value.trim() };
+    if (campos.status === p.status && campos.contrato === (p.contrato || "")) return fecharModal();
+    ocupado(botao, true);
+    N.atualizarPedido(p.id, campos).then(function () {
+      var antes = p.status; Object.assign(p, campos);
+      N.registrar("pedido_gestao", p.numero, (antes !== campos.status ? STATUS[antes] + " → " : "") + STATUS[campos.status] + (campos.contrato ? " · contrato " + campos.contrato : ""));
+      fecharModal(); renderPedidos(); toast("Pedido " + p.numero + " atualizado.");
+    }, function (er) { toast(er.message); ocupado(botao, false); });
+  }
+
+  // ---------- OS e fiscais (unidade demandante, após a aprovação) ----------
+  var pedidoOS = null, fiscaisDisponiveis = [];
+  function abrirOsFiscais(p, botao) {
+    pedidoOS = p; ocupado(botao, true);
+    N.listarFiscais().then(function (l) {
+      ocupado(botao, false);
+      fiscaisDisponiveis = l.slice().sort(function (a, b) { return String(a.nome).localeCompare(String(b.nome)); });
+      modalEl.dataset.tipo = "os";
+      modalEl.innerHTML = '<div class="modal-caixa" style="width:min(720px,100%)"><div class="modal-topo"><div><h2>OS e fiscais — pedido ' + esc(p.numero) + '</h2><p class="dica" style="margin:0">' +
+        esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + rs(calcularSalvo(p).total) + "</p></div>" +
+        '<button class="btn sec" data-acao="fechar-modal">Cancelar</button></div><div class="m-res"><div class="grade">' +
+        '<label>Nº da OS<input id="o-num" value="' + esc(p.os && p.os.numero || "") + '" placeholder="Ex.: 015/2027"></label>' +
+        '<label>Data da OS<input id="o-data" type="date" value="' + esc(p.os && p.os.data || "") + '"></label></div>' +
+        '<h3 style="margin:16px 0 6px;font-size:.95rem">Fiscais designados</h3>' +
+        (fiscaisDisponiveis.length ? '<input id="o-busca" type="search" placeholder="Filtrar por nome, órgão ou unidade" style="width:100%;margin-bottom:8px">' +
+          '<div class="checks" id="o-lista">' + fiscaisDisponiveis.map(function (u) {
+            return '<label data-busca="' + esc(normalizarTexto([u.nome, u.orgao, u.unidade].join(" "))) + '"><input type="checkbox" class="o-fiscal" value="' + u.uid + '"' + ((p.fiscais || []).indexOf(u.uid) >= 0 ? " checked" : "") + "> " + esc(u.nome) + " <small>(" + esc([u.orgao, u.unidade].filter(Boolean).join(" / ")) + ")</small></label>";
+          }).join("") + "</div>" : '<p class="aviso">Nenhum usuário com perfil "Fiscal" ativo. Peça ao gestor (CLIC/CPLAM) que aprove o cadastro do fiscal com esse perfil.</p>') +
+        '<p class="dica" style="margin-top:10px">A OS é expedida pela unidade demandante. O fiscal designado passa a ver o pedido e pode marcar o local das estruturas no mapa.</p>' +
+        '<div class="linha-acoes"><button class="btn" data-acao="os-salvar">Salvar OS e fiscais</button></div></div></div>';
+      modalEl.classList.add("aberto"); document.body.style.overflow = "hidden";
+    }, function (er) { ocupado(botao, false); toast(er.message); });
+  }
+  function salvarOsFiscais(botao) {
+    var p = pedidoOS;
+    var ids = Array.prototype.map.call(modalEl.querySelectorAll(".o-fiscal:checked"), function (c) { return c.value; });
     var campos = {
-      status: document.getElementById("g-status").value,
-      os: { numero: document.getElementById("g-os").value.trim(), data: document.getElementById("g-os-data").value },
-      contrato: document.getElementById("g-contrato").value.trim(),
-      fiscais: Array.prototype.map.call(modalEl.querySelectorAll(".g-fiscal:checked"), function (c) { return c.value; })
+      os: { numero: document.getElementById("o-num").value.trim(), data: document.getElementById("o-data").value },
+      fiscais: ids,
+      fiscaisInfo: ids.map(function (id) { var u = fiscaisDisponiveis.filter(function (x) { return x.uid === id; })[0] || {}; return { uid: id, nome: u.nome || "", orgao: u.orgao || "", unidade: u.unidade || "" }; })
     };
-    if (campos.status === "aprovado" && !campos.os.numero) return toast("Informe o número da OS para aprovar.");
+    if (!campos.os.numero) return toast("Informe o número da OS.");
+    if (!campos.os.data) return toast("Informe a data da OS.");
+    if (!ids.length) return toast("Designe pelo menos um fiscal.");
     ocupado(botao, true);
     N.atualizarPedido(p.id, campos).then(function () {
       Object.assign(p, campos);
-      N.registrar("pedido_gestao", p.numero, STATUS[campos.status] + (campos.os.numero ? " · OS " + campos.os.numero : "") + " · fiscais: " + campos.fiscais.map(nomeUsuario).join(", "));
-      fecharModal(); renderPedidos(); toast("Pedido " + p.numero + " atualizado.");
+      N.registrar("pedido_os_fiscais", p.numero, "OS " + campos.os.numero + " de " + dataBR(campos.os.data) + " · fiscais: " + campos.fiscaisInfo.map(function (f) { return f.nome; }).join(", "));
+      fecharModal(); renderPedidos(); toast("OS e fiscais registrados no pedido " + p.numero + ".");
     }, function (er) { toast(er.message); ocupado(botao, false); });
   }
 
@@ -1022,24 +1075,67 @@
     }
     var faltam = D.lotesIniciais.filter(function (s) { return !acharLote(s.id); }).length;
     var opSt = function (sel) { return D.statusLote.map(function (s) { return '<option' + (s === sel ? " selected" : "") + ">" + s + "</option>"; }).join(""); };
+    var campo = function (l, f, rot, valor, extra) {
+      return '<label class="lc lc-' + f + '"><span>' + rot + '</span><input data-l="' + l.id + '" data-f="' + f + '" data-orig="' + esc(valor) + '" value="' + esc(valor) + '" title="' + esc(valor) + '"' + (extra || "") + "></label>";
+    };
     el.innerHTML = '<div class="card"><h2>Lotes do Pregão Eletrônico 44/2026</h2><p class="dica">O desconto de cada pedido vem do lote. Cada lote tem um identificador fixo (lote-01 a lote-36), então não há como cadastrá-lo duas vezes. ' +
+      "Altere quantos lotes precisar: as linhas alteradas ficam destacadas e são gravadas juntas pelo botão <b>Salvar alterações</b>, na barra que aparece no rodapé. " +
       "Ao mudar o desconto de um lote, os pedidos já salvos mantêm o desconto da época; para atualizá-los, a unidade (ou o gestor) precisa abrir e salvar o pedido de novo.</p>" +
       (faltam ? '<div class="aviso">' + faltam + " lote(s) ainda não estão no banco. " +
         '<button class="btn peq" data-acao="importar-lotes">Importar da ' + esc(D.lotesFonte) + "</button> (cria só os que faltam; não altera os existentes)</div>" : "") +
-      '<div class="rolagem" style="max-height:none"><table class="tabela"><thead><tr><th>Lote</th><th>Descrição</th><th>Fornecedor</th><th>CNPJ</th><th class="num">Valor referencial</th><th class="num">Desconto (%)</th><th class="num">Valor registrado</th><th>Situação</th><th>Processo SEI</th><th>Ata</th><th></th></tr></thead><tbody>' +
+      '<div class="lotes-grade"><div class="lote-lin lote-cab"><span>Lote</span><span>Descrição</span><span>Fornecedor</span><span>CNPJ</span><span class="n">Valor referencial</span><span class="n">Desconto (%)</span><span class="n">Valor registrado</span><span>Situação</span><span>Processo SEI</span><span>Ata</span></div>' +
       lotesOrdenados().map(function (l) {
         var at = ataDoLote(l.id);
-        return '<tr><td class="cod">' + nn(l.numero) + '</td><td><input data-l="' + l.id + '" data-f="nome" value="' + esc(l.nome) + '" style="width:230px"></td>' +
-          '<td><input data-l="' + l.id + '" data-f="fornecedor" value="' + esc(l.fornecedor || "") + '" style="width:230px"></td>' +
-          '<td><input data-l="' + l.id + '" data-f="cnpj" value="' + esc(l.cnpj || "") + '" style="width:150px"></td>' +
-          '<td class="num"><input data-l="' + l.id + '" data-f="valorReferencial" value="' + num(l.valorReferencial) + '" style="width:120px;text-align:right"></td>' +
-          '<td class="num"><input data-l="' + l.id + '" data-f="desconto" value="' + fmt.format((l.desconto || 0) * 100) + '" style="width:70px;text-align:right"></td>' +
-          '<td class="num">' + num(valorFinalLote(l)) + "</td>" +
-          '<td><select data-l="' + l.id + '" data-f="status">' + opSt(l.status) + "</select></td>" +
-          '<td><input data-l="' + l.id + '" data-f="processoSei" value="' + esc(l.processoSei || "") + '" style="width:190px"></td>' +
-          "<td>" + (at ? "ARP " + esc(at.numero) : "—") + '</td><td><button class="btn peq" data-acao="salvar-lote" data-l="' + l.id + '">Salvar</button></td></tr>';
-      }).join("") + "</tbody></table></div></div>";
+        return '<div class="lote-lin" data-lote="' + l.id + '"><span class="lc-num">' + nn(l.numero) + "</span>" +
+          campo(l, "nome", "Descrição", l.nome || "") +
+          campo(l, "fornecedor", "Fornecedor", l.fornecedor || "") +
+          campo(l, "cnpj", "CNPJ", l.cnpj || "", ' inputmode="numeric"') +
+          campo(l, "valorReferencial", "Valor referencial (R$)", num(l.valorReferencial), ' inputmode="decimal" class="n"') +
+          campo(l, "desconto", "Desconto (%)", fmt.format((l.desconto || 0) * 100), ' inputmode="decimal" class="n"') +
+          '<label class="lc lc-valor"><span>Valor registrado (R$)</span><output data-valor="' + l.id + '">' + num(valorFinalLote(l)) + "</output></label>" +
+          '<label class="lc lc-status"><span>Situação</span><select data-l="' + l.id + '" data-f="status" data-orig="' + esc(l.status || "") + '">' + opSt(l.status) + "</select></label>" +
+          campo(l, "processoSei", "Processo SEI", l.processoSei || "") +
+          '<label class="lc lc-ata"><span>Ata</span><output>' + (at ? "ARP " + esc(at.numero) : "—") + "</output></label></div>";
+      }).join("") + "</div>" +
+      '<div class="barra-lotes" id="barra-lotes" hidden><span id="barra-lotes-txt"></span><span class="acoes"><button class="btn sec" data-acao="descartar-lotes">Descartar</button><button class="btn" data-acao="salvar-lotes">Salvar alterações</button></span></div></div>';
   }
+  function lotesAlterados() {
+    var ids = [];
+    document.querySelectorAll("#aba-lotes .lote-lin[data-lote]").forEach(function (lin) {
+      var mudou = false;
+      lin.querySelectorAll("[data-f]").forEach(function (c) { var m = c.value.trim() !== (c.dataset.orig || "").trim(); c.classList.toggle("mudou", m); if (m) mudou = true; });
+      lin.classList.toggle("alterada", mudou); if (mudou) ids.push(lin.dataset.lote);
+    });
+    return ids;
+  }
+  function atualizarBarraLotes() {
+    var ids = lotesAlterados(), barra = document.getElementById("barra-lotes"); if (!barra) return;
+    barra.hidden = !ids.length;
+    document.getElementById("barra-lotes-txt").textContent = ids.length + (ids.length === 1 ? " lote com alteração não salva" : " lotes com alterações não salvas");
+  }
+  function lerLinhaLote(id) {
+    var l = acharLote(id);
+    var v = function (f) { return document.querySelector('#aba-lotes [data-l="' + id + '"][data-f="' + f + '"]').value.trim(); };
+    var descPct = lerNumero(v("desconto"));
+    if (!(descPct >= 0 && descPct < 100)) return { erro: "Lote " + nn(l.numero) + ": desconto inválido.", campo: "desconto" };
+    descPct = Math.trunc(descPct * 100 + 1e-9) / 100; // 2 casas (TR 5.6.1.4 e 5.6.1.5)
+    var novo = Object.assign({}, l, { nome: v("nome"), fornecedor: v("fornecedor").toUpperCase(), cnpj: v("cnpj"), valorReferencial: lerNumero(v("valorReferencial")),
+      desconto: Math.round(descPct * 100) / 10000, status: v("status"), processoSei: v("processoSei") });
+    var at = ataDoLote(id);
+    if (at && at.cnpj && novo.cnpj !== at.cnpj) return { erro: "Lote " + nn(l.numero) + " está na ARP " + at.numero + " (CNPJ " + at.cnpj + "). Um lote de ata não pode ter fornecedor diferente do da ata.", campo: "cnpj" };
+    return { lote: l, novo: novo };
+  }
+  document.getElementById("aba-lotes").addEventListener("input", function (e) {
+    var c = e.target.closest("[data-f]"); if (!c) return;
+    if (c.dataset.f === "valorReferencial" || c.dataset.f === "desconto") {
+      var id = c.dataset.l, q = function (f) { return lerNumero(document.querySelector('#aba-lotes [data-l="' + id + '"][data-f="' + f + '"]').value); };
+      var o = document.querySelector('#aba-lotes [data-valor="' + id + '"]'); if (o) o.textContent = num(FoliaCalc.arred(q("valorReferencial") * (1 - q("desconto") / 100)));
+    }
+    if (c.title !== undefined && c.tagName === "INPUT") c.title = c.value;
+    atualizarBarraLotes();
+  });
+  document.getElementById("aba-lotes").addEventListener("change", function (e) { if (e.target.closest("[data-f]")) atualizarBarraLotes(); });
+  window.addEventListener("beforeunload", function (e) { if (abaAtual === "lotes" && lotesAlterados().length) { e.preventDefault(); e.returnValue = ""; } });
   document.getElementById("aba-lotes").addEventListener("click", function (e) {
     var b = e.target.closest("[data-acao]"); if (!b) return;
     if (b.dataset.acao === "importar-lotes") {
@@ -1051,26 +1147,50 @@
       }, function (er) { toast(er.message); ocupado(b, false); });
       return;
     }
-    if (b.dataset.acao === "salvar-lote") {
-      var id = b.dataset.l; var l = acharLote(id);
-      var v = function (f) { return document.querySelector('[data-l="' + id + '"][data-f="' + f + '"]').value.trim(); };
-      var descPct = lerNumero(v("desconto"));
-      if (!(descPct >= 0 && descPct < 100)) return toast("Desconto inválido.");
-      descPct = Math.trunc(descPct * 100 + 1e-9) / 100; // 2 casas (TR 5.6.1.4 e 5.6.1.5)
-      var novo = Object.assign({}, l, { nome: v("nome"), fornecedor: v("fornecedor").toUpperCase(), cnpj: v("cnpj"), valorReferencial: lerNumero(v("valorReferencial")),
-        desconto: Math.round(descPct * 100) / 10000, status: v("status"), processoSei: v("processoSei") });
-      var at = ataDoLote(id);
-      if (at && at.cnpj && novo.cnpj !== at.cnpj) return toast("Este lote está na ARP " + at.numero + " (CNPJ " + at.cnpj + "). Um lote de ata não pode ter fornecedor diferente do da ata.");
-      var mudouDesc = novo.desconto !== l.desconto;
-      var afetados = pedidos.filter(function (p) { return p.lote && p.lote.id === id && ["rascunho", "enviado"].indexOf(p.status) >= 0; }).length;
-      if (mudouDesc && !confirm("Alterar o desconto do lote " + nn(l.numero) + " de " + pct(l.desconto) + " para " + pct(novo.desconto) + "?" +
-        (afetados ? "\n\n" + afetados + " pedido(s) em rascunho/enviados deste lote ficarão com o desconto antigo até serem abertos e salvos de novo." : ""))) return;
+    if (b.dataset.acao === "descartar-lotes") {
+      if (!confirm("Descartar todas as alterações não salvas nos lotes?")) return;
+      renderLotes(); toast("Alterações descartadas.");
+      return;
+    }
+    if (b.dataset.acao === "salvar-lotes") {
+      var ids = lotesAlterados(); if (!ids.length) return;
+      var lidos = [];
+      for (var i = 0; i < ids.length; i++) {
+        var r = lerLinhaLote(ids[i]);
+        if (r.erro) { toast(r.erro); var c = document.querySelector('#aba-lotes [data-l="' + ids[i] + '"][data-f="' + r.campo + '"]'); if (c) { c.focus(); c.scrollIntoView({ block: "center" }); } return; }
+        lidos.push(r);
+      }
+      var descs = lidos.filter(function (r) { return r.novo.desconto !== r.lote.desconto; });
+      if (descs.length) {
+        var txt = descs.map(function (r) {
+          var af = pedidos.filter(function (p) { return p.lote && p.lote.id === r.lote.id && ["rascunho", "enviado"].indexOf(p.status) >= 0; }).length;
+          return "• Lote " + nn(r.lote.numero) + ": " + pct(r.lote.desconto) + " → " + pct(r.novo.desconto) + (af ? " (" + af + " pedido(s) em rascunho/enviados ficarão com o desconto antigo até serem salvos de novo)" : "");
+        }).join("\n");
+        if (!confirm("Confirmar a alteração de desconto?\n\n" + txt)) return;
+      }
       ocupado(b, true);
-      N.salvarLote(novo).then(function () {
-        Object.assign(l, novo);
-        N.registrar("lote_alterado", "Lote " + nn(l.numero), (mudouDesc ? "desconto " + pct(novo.desconto) + " · " : "") + novo.fornecedor + " · " + novo.status);
-        renderLotes(); toast("Lote " + nn(l.numero) + " salvo.");
-      }, function (er) { toast(er.message); ocupado(b, false); });
+      var salvos = 0, falha = null;
+      lidos.reduce(function (cadeia, r) {
+        return cadeia.then(function () {
+          if (falha) return;
+          return N.salvarLote(r.novo).then(function () {
+            var mudouDesc = r.novo.desconto !== r.lote.desconto;
+            Object.assign(r.lote, r.novo); salvos++;
+            N.registrar("lote_alterado", "Lote " + nn(r.lote.numero), (mudouDesc ? "desconto " + pct(r.novo.desconto) + " · " : "") + r.novo.fornecedor + " · " + r.novo.status);
+            // a linha gravada passa a ser a referência (as demais continuam pendentes)
+            document.querySelectorAll('#aba-lotes [data-l="' + r.lote.id + '"][data-f]').forEach(function (c) {
+              var f = c.dataset.f;
+              c.value = f === "desconto" ? fmt.format((r.lote.desconto || 0) * 100) : f === "valorReferencial" ? num(r.lote.valorReferencial) : (r.lote[f] || "");
+              c.dataset.orig = c.value; if (c.tagName === "INPUT") c.title = c.value;
+            });
+            var o = document.querySelector('#aba-lotes [data-valor="' + r.lote.id + '"]'); if (o) o.textContent = num(valorFinalLote(r.lote));
+          }, function (er) { falha = "Lote " + nn(r.lote.numero) + ": " + er.message; });
+        });
+      }, Promise.resolve()).then(function () {
+        ocupado(b, false); atualizarBarraLotes();
+        if (falha) toast(salvos + " lote(s) salvo(s). Parou no " + falha + " As linhas não gravadas continuam destacadas.");
+        else toast(salvos + (salvos === 1 ? " lote salvo." : " lotes salvos."));
+      });
     }
   });
 
@@ -1284,7 +1404,7 @@
     var wb = XLSX.utils.book_new();
     var periodo = (p.inicio ? dataBR(p.inicio) : "___/___/____") + " a " + (p.fim ? dataBR(p.fim) : "___/___/____");
     var osNum = p.os && p.os.numero ? p.os.numero : "____/" + new Date().getFullYear();
-    var nomesFiscais = (p.fiscais || []).map(nomeUsuario).filter(Boolean).join(", ");
+    var nomesFiscais = nomesFiscaisDe(p).join(", ");
     var fonte = fonteDesconto(p) || {};
     var loteNum = p.lote ? p.lote.numero : (p.ata && p.ata.lote);
     var arpNum = p.ata && p.ata.numero ? p.ata.numero : "(sem ata)";

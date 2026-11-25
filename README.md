@@ -26,8 +26,8 @@ Base normativa: Termo de Referência de Estruturas Provisórias (proc. 020.16859
 
 | Perfil | Pode |
 | --- | --- |
-| Unidade | Criar pedidos da própria unidade e editá-los até a aprovação (só o autor). Ver os pedidos da unidade. |
-| Gestor (CLIC) | Tudo: aprovar usuários, cadastrar lotes e atas, aprovar pedidos e emitir a OS, designar fiscais, consolidar e ver o histórico. |
+| Unidade | Criar pedidos da própria unidade e editá-los até a aprovação (só o autor). Ver os pedidos da unidade. Depois da aprovação, registrar a OS e designar os fiscais (qualquer usuário da unidade). |
+| Gestor (CLIC/CPLAM) | Acompanhar e aprovar pedidos, mudar a situação, aprovar usuários, cadastrar lotes e atas, consolidar e ver o histórico. Não registra a OS nem designa fiscais. |
 | Fiscal | Ver os pedidos para os quais foi designado e gerar a planilha de fiscalização. |
 | Consulta | Ver todos os pedidos, a consolidação e o dashboard. |
 | Governança | Somente leitura de tudo: dashboard, pedidos, consolidação, lotes, atas, usuários e histórico. Não altera nenhum dado. |
@@ -58,11 +58,18 @@ O local de cada estrutura fica no campo `locais` do pedido, com latitude, longit
 | --- | --- |
 | Autor do pedido (unidade) | Rascunho ou enviado |
 | Fiscal designado | Enviado, aprovado ou em fiscalização. Só pode alterar os locais; o banco recusa qualquer outra alteração. |
-| Gestor (CLIC) | Até o pedido ser encerrado ou cancelado |
+| Gestor (CLIC/CPLAM) | Até o pedido ser encerrado ou cancelado |
+
+## Papéis institucionais
+
+- **CLIC e CPLAM (perfil Gestor):** acompanham e aprovam o pedido. A CLIC recebe, posteriormente, o processo SEI para encaminhar o saque (execução).
+- **Unidade demandante:** expede a OS e designa os fiscais, depois da aprovação. Na plataforma, registra o número e a data da OS e escolhe os fiscais entre os usuários com perfil "Fiscal" ativos.
+- **Fiscalização técnica:** cabe à CEIRF ou ao setor de engenharia da unidade participante (TR 7.1.1.1.2, I).
+- **Fiscalização setorial:** é indicada pela unidade demandante e designada na OS (TR 7.1.1.1.2, III).
 
 ## Situação do pedido
 
-Rascunho → Enviado à CLIC → Aprovado (OS emitida) → Em fiscalização → Encerrado. Também pode ser Cancelado.
+Rascunho → Enviado para aprovação → Aprovado (CLIC/CPLAM) → Em fiscalização → Encerrado. Também pode ser Cancelado. A OS e os fiscais são registrados pela unidade com o pedido Aprovado ou Em fiscalização.
 
 ## Regras de cálculo
 
