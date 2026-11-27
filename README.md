@@ -79,3 +79,7 @@ Rascunho → Enviado para aprovação → Aprovado (CLIC/CPLAM) → Em fiscaliza
   - Mínimo de 3 dias.
 - **Grupo II (diária ou turno):** Valor = Qtd × PU c/ BDI, sem desconto.
 - **CHP/CHI:** classificação pendente; não somam.
+
+## Manual do usuário
+
+O manual fica em `manual.html`, com as imagens `manual_*.webp`, todos na raiz do repositório. O botão "Manual", no cabeçalho, abre o manual em nova aba e aparece também antes do login.

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual F.O.L.I.A.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: manual institucional formal, para servidores das unidades demandantes
+   IDEA caderno de instruções oficial da SSP/BA, com faixa de capa no azul da plataforma e figuras numeradas
+   PICTURE o percurso do usuário em seis estações, do cadastro à fiscalização, ocupando a capa
+   COLOUR azul institucional #0b3d6e (campo dominante), azul de ação #145da0, branco; laranja só para atenção, verde para dica, vermelho para proibição
+   TYPE Red Hat Display (títulos) + Red Hat Text (texto justificado)
+   LAYOUT capa em faixa azul com título e percurso; sumário em uma linha; seções numeradas em coluna de leitura com figuras largas; no celular tudo empilha */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1624);--ink:light-dark(#17222f,#e6edf5);--suave:light-dark(#566273,#a6b3c3);--azul:#0b3d6e;--acao:light-dark(#145da0,#7db4ea);--claro:light-dark(#e9f1fa,#13253b);--linha:light-dark(#d9e0e9,#26384f);--papel:light-dark(#f6f8fb,#101e30);--laranja:light-dark(#9a4c00,#f3b36b);--laranja-f:light-dark(#fdf1e1,#2b1e0e);--verde:light-dark(#1d6b3f,#7fd3a1);--verde-f:light-dark(#e7f5ec,#0f2a1b);--verm:light-dark(#9e1f1f,#f19a9a);--verm-f:light-dark(#fbeaea,#2d1313)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.12;letter-spacing:-.015em;margin:0}
+p,li{text-align:justify;hyphens:auto;-webkit-hyphens:auto}
+a{color:var(--acao)}
+.capa{background:linear-gradient(135deg,#0b3d6e 0%,#0f4d86 60%,#145da0 100%);color:#fff;padding:clamp(28px,5vw,60px) max(5vw,16px) clamp(32px,5vw,56px)}
+.capa-in{max-width:1180px;margin:0 auto;display:grid;gap:28px}
+.selo{display:inline-flex;gap:10px;align-items:center;font-weight:500;font-size:15px;opacity:.92}
+.selo b{font-family:"Red Hat Display",system-ui,sans-serif;font-size:22px;letter-spacing:.14em;font-weight:800}
+.capa h1{font-size:clamp(34px,4.6vw,52px);font-weight:800;text-wrap:balance;max-width:20ch}
+.capa .lead{font-size:18px;max-width:62ch;opacity:.95;margin:12px 0 0;text-align:left}
+.ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;max-width:820px}
+.ficha div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:10px 14px;font-size:14px}
+.ficha small{display:block;opacity:.75;font-size:13px}
+.percurso{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;counter-reset:p}
+.percurso li{position:relative;padding:62px 12px 0;text-align:left;counter-increment:p}
+.percurso li::before{content:counter(p);position:absolute;left:12px;top:0;width:46px;height:46px;border-radius:50%;background:#fff;color:#0b3d6e;font:800 20px/46px "Red Hat Display",system-ui,sans-serif;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:1}
+.percurso li::after{content:"";position:absolute;left:58px;right:-12px;top:22px;height:3px;background:rgba(255,255,255,.35)}
+.percurso li:last-child::after{display:none}
+.percurso b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:17px;margin-bottom:2px}
+.percurso span{display:block;font-size:14px;opacity:.85;line-height:1.4}
+.percurso li.unid::before{background:#ffd36b}
+.legenda-p{font-size:14px;opacity:.85;margin:0;text-align:left}
+.legenda-p i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ffd36b;vertical-align:-1px;margin-right:4px}
+nav.sumario{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--linha)}
+.scroll{display:flex;gap:4px;overflow-x:auto;max-width:1180px;margin:0 auto;padding:10px max(5vw,16px)}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:7px 12px;border-radius:20px;border:1px solid var(--linha)}
+.scroll a:hover{background:var(--claro);border-color:var(--acao)}
+main{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px) 56px}
+section{padding-top:44px;border-bottom:1px solid var(--linha);padding-bottom:28px}
+section:last-of-type{border-bottom:0}
+.num{display:flex;gap:16px;align-items:baseline;margin-bottom:14px}
+.num span{font:800 15px/1 "Red Hat Display",system-ui,sans-serif;color:#fff;background:var(--azul);border-radius:8px;padding:8px 10px}
+h2{font-size:clamp(26px,3vw,34px);color:var(--acao)}
+h3{font-size:20px;margin:26px 0 8px;color:var(--ink)}
+.texto{max-width:78ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;align-items:start}
+figure{margin:18px 0 8px}
+figure img{display:block;max-width:100%;height:auto;border:1px solid var(--linha);border-radius:10px;box-shadow:0 8px 24px rgba(11,61,110,.10);background:#fff}
+figure.estreita img{max-width:min(420px,100%);margin:0 auto}
+figcaption{font-size:14px;color:var(--suave);margin-top:8px;text-align:left}
+figcaption b{color:var(--ink)}
+.passos{list-style:none;margin:16px 0;padding:0;counter-reset:s;display:grid;gap:10px}
+.passos li{counter-increment:s;position:relative;padding:12px 16px 12px 58px;background:var(--papel);border:1px solid var(--linha);border-radius:10px}
+.passos li::before{content:counter(s);position:absolute;left:14px;top:12px;width:30px;height:30px;border-radius:50%;background:var(--acao);color:#fff;font:700 15px/30px "Red Hat Display",system-ui,sans-serif;text-align:center}
+.passos li b{color:var(--ink)}
+.aviso{border-radius:10px;padding:14px 18px 14px 54px;margin:16px 0;position:relative;border:1px solid}
+.aviso::before{position:absolute;left:16px;top:13px;width:24px;height:24px;border-radius:50%;font:800 15px/24px "Red Hat Display",system-ui,sans-serif;text-align:center;color:#fff}
+.aviso p{margin:0}
+.aviso strong{font-family:"Red Hat Display",system-ui,sans-serif}
+.atencao{background:var(--laranja-f);border-color:color-mix(in srgb,var(--laranja) 35%,transparent)}
+.atencao::before{content:"!";background:#b86200}
+.atencao strong{color:var(--laranja)}
+.dica{background:var(--verde-f);border-color:color-mix(in srgb,var(--verde) 35%,transparent)}
+.dica::before{content:"i";background:#1d6b3f}
+.dica strong{color:var(--verde)}
+.proibido{background:var(--verm-f);border-color:color-mix(in srgb,var(--verm) 35%,transparent)}
+.proibido::before{content:"×";background:#9e1f1f}
+.proibido strong{color:var(--verm)}
+.tab{overflow-x:auto;margin:16px 0;border:1px solid var(--linha);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{background:var(--azul);color:#fff;text-align:left;font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;padding:10px 12px;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid var(--linha);vertical-align:top;text-align:left}
+tbody tr:nth-child(even) td{background:var(--papel)}
+td.c{text-align:center;white-space:nowrap}
+.sim{color:var(--verde);font-weight:700}.nao{color:var(--suave)}
+.ciclo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.etapa{position:relative;background:var(--papel);border:1px solid var(--linha);border-top:5px solid var(--cor);border-radius:10px;padding:12px 14px}
+.etapa b{display:block;font-family:"Red Hat Display",system-ui,sans-serif;font-size:16px;margin-bottom:4px}
+.etapa small{display:block;font-size:13.5px;color:var(--suave);line-height:1.45}
+.etapa .quem{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--cor)}
+.etapa:not(:last-child)::after{content:"";position:absolute;right:-9px;top:26px;width:0;height:0;border:7px solid transparent;border-left-color:var(--linha);z-index:1}
+.lado{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.lado .etapa{flex:1 1 220px}
+.formula{font-family:"Red Hat Display",system-ui,sans-serif;background:var(--claro);border-left:5px solid var(--acao);border-radius:8px;padding:14px 18px;margin:14px 0;font-size:17px;line-height:1.6;overflow-x:auto}
+.conta{display:grid;grid-template-columns:auto 1fr auto;gap:6px 16px;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:16px 18px;font-size:15px;max-width:640px}
+.conta span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.conta span:nth-child(3n+1){color:var(--suave);white-space:nowrap}
+.conta .tot{border-top:2px solid var(--acao);padding-top:6px;color:var(--acao)!important}
+.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.coluna{border-radius:12px;padding:16px 18px;border:1px solid var(--linha)}
+.coluna h3{margin-top:0}
+.coluna ul{margin:0;padding-left:20px}
+.coluna li{margin:6px 0}
+.faca{background:var(--verde-f)}.faca h3{color:var(--verde)}
+.naofaca{background:var(--verm-f)}.naofaca h3{color:var(--verm)}
+details{border:1px solid var(--linha);border-radius:10px;padding:0 16px;margin:10px 0;background:var(--bg)}
+details[open]{background:var(--papel)}
+summary{cursor:pointer;font-weight:700;padding:13px 0;font-family:"Red Hat Display",system-ui,sans-serif;font-size:16.5px;list-style-position:outside}
+details p{margin:0 0 14px}
+kbd{font:600 13px "Red Hat Text",system-ui,sans-serif;border:1px solid var(--linha);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg)}
+.btn-ex{display:inline-block;font-size:14px;font-weight:700;color:#fff;background:#145da0;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.btn-sec{display:inline-block;font-size:14px;font-weight:700;color:#145da0;border:1px solid #145da0;border-radius:6px;padding:0 8px;white-space:nowrap;background:#fff}
+footer{background:var(--azul);color:#fff;padding:28px max(5vw,16px)}
+footer div{max-width:1180px;margin:0 auto;font-size:14.5px;opacity:.9}
+footer p{text-align:left;margin:4px 0}
+.amostra{font-size:13.5px;color:var(--suave);text-align:left}
+@media (max-width:900px){.percurso{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:22px}.percurso li:nth-child(3)::after{display:none}.grid2{grid-template-columns:1fr}.ciclo{grid-template-columns:repeat(2,minmax(0,1fr))}.etapa::after{display:none}}
+@media (max-width:600px){body{font-size:16px}.percurso{grid-template-columns:1fr}.percurso li{padding:4px 0 4px 62px;min-height:52px}.percurso li::before{left:0}.percurso li::after{display:none}.ciclo,.duas{grid-template-columns:1fr}table{font-size:13.5px}th,td{padding:8px}p,li{text-align:left}.conta{grid-template-columns:1fr auto}.conta span:nth-child(3n+1){display:none}.num{gap:10px}}
+@media print{nav.sumario{display:none}.capa,footer,th,.num span,.passos li::before,.percurso li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}section{break-inside:auto}figure,.aviso,.etapa,details{break-inside:avoid}details{display:block}details>*{display:block}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body>
+<a href="./" style="position:fixed;right:14px;bottom:14px;z-index:50;background:#0b3d6e;color:#fff;padding:10px 16px;border-radius:999px;font:600 14px 'Red Hat Text',system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25)" class="no-print">← Voltar à plataforma</a>
+
+<header class="capa">
+  <div class="capa-in">
+    <div class="selo"><b>F.O.L.I.A.</b> Frente Operacional de Logística, Infraestrutura e Apoio · SSP/BA</div>
+    <div>
+      <h1>Manual do Usuário da Plataforma F.O.L.I.A.</h1>
+      <p class="lead">Orientações de preenchimento e de uso para as unidades demandantes das forças e órgãos do Sistema Estadual de Segurança Pública da Bahia: do primeiro acesso ao envio do pedido de estruturas provisórias e ao acompanhamento da fiscalização.</p>
+    </div>
+    <div class="ficha">
+      <div><small>Versão</small>1.0 · novembro de 2026</div>
+      <div><small>Público</small>Unidades demandantes e fiscais</div>
+      <div><small>Base</small>PE 44/2026 · TR de Estruturas Provisórias</div>
+    </div>
+    <ol class="percurso" aria-label="Percurso do usuário em seis etapas">
+      <li class="unid"><b>Criar a conta</b><span>Cadastro com e-mail individual e confirmação do e-mail</span></li>
+      <li><b>Acesso liberado</b><span>O gestor (CLIC/CPLAM) aprova o cadastro e define o perfil</span></li>
+      <li class="unid"><b>Montar o pedido</b><span>Evento, dias, lote, estruturas e quantidades</span></li>
+      <li class="unid"><b>Enviar para aprovação</b><span>A unidade ainda edita até a aprovação</span></li>
+      <li><b>Aprovação</b><span>A CLIC/CPLAM acompanha e aprova o pedido</span></li>
+      <li class="unid"><b>OS e fiscais</b><span>A unidade expede a OS, designa os fiscais e acompanha a fiscalização</span></li>
+    </ol>
+    <p class="legenda-p"><i></i>Etapas feitas pela unidade demandante, inclusive a OS e a designação dos fiscais após a aprovação. A aprovação cabe à CLIC/CPLAM.</p>
+  </div>
+</header>
+
+<nav class="sumario" aria-label="Sumário">
+  <div class="scroll">
+    <a href="#apresentacao">1. Apresentação</a><a href="#conceitos">2. Conceitos</a><a href="#perfis">3. Perfis</a><a href="#acesso">4. Primeiro acesso</a><a href="#pedido">5. Elaborar o pedido</a><a href="#ciclo">6. Ciclo do pedido</a><a href="#mapa">7. Local no mapa</a><a href="#planilha">8. Planilha de fiscalização</a><a href="#acompanhar">9. Acompanhamento</a><a href="#calculo">10. Cálculo</a><a href="#celular">11. Celular</a><a href="#boas">12. Boas práticas</a><a href="#faq">13. Dúvidas frequentes</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="apresentacao">
+  <div class="num"><span>1</span><h2>Apresentação</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>Este manual orienta os servidores das unidades demandantes na elaboração, no envio e no acompanhamento dos pedidos de estruturas provisórias pela Plataforma F.O.L.I.A. A plataforma calcula automaticamente o valor de cada pedido, com o desconto do lote licitado, consolida o valor a ser sacado de cada lote e gera a planilha utilizada na fiscalização da montagem.</p>
+      <p>As seções seguem a ordem de uso: primeiro os conceitos e os perfis, depois o primeiro acesso, a elaboração do pedido e o acompanhamento. As telas reproduzidas são da versão atual da plataforma, com dados fictícios de exemplo, e podem apresentar pequenas diferenças visuais em versões futuras.</p>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> A plataforma não substitui o processo no SEI. O pedido aprovado e a Ordem de Serviço continuam sendo instruídos e assinados pelos meios oficiais.</p></div>
+    </div>
+    <div class="tab">
+      <table>
+        <tbody>
+          <tr><td><b>Finalidade</b></td><td>Padronizar o planejamento de estruturas provisórias para eventos e operações e consolidar o valor sacado de cada lote</td></tr>
+          <tr><td><b>Quem usa</b></td><td>SSP, PMBA, PCBA, DPT, CBMBA, SJDH, SPM e SEAP</td></tr>
+          <tr><td><b>Base normativa</b></td><td>Lei nº 14.133/2021; Termo de Referência de Estruturas Provisórias (proc. 020.16859.2026.0006453-43); Pregão Eletrônico 44/2026; Tabela Consolidada de Composições da SSP/BA</td></tr>
+          <tr><td><b>Como acessar</b></td><td>Pelo endereço informado pelo gestor (CLIC/CPLAM), em navegador atualizado (Chrome, Edge, Firefox ou Safari), no computador, tablet ou celular</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="conceitos">
+  <div class="num"><span>2</span><h2>Conceitos essenciais</h2></div>
+  <p class="texto">Oito termos aparecem em todas as telas e definem como o valor do pedido é calculado. Vale a leitura antes do primeiro preenchimento.</p>
+  <div class="tab">
+    <table>
+      <thead><tr><th>Termo</th><th>O que significa na plataforma</th></tr></thead>
+      <tbody>
+        <tr><td><b>Lote</b></td><td>Recorte regional da licitação (RISP, AISP ou localidade), com um fornecedor e um <b>percentual de desconto</b>. É o lote que define o desconto do pedido. Só aparecem para escolha os lotes <b>homologados</b>.</td></tr>
+        <tr><td><b>Ata de Registro de Preços</b></td><td>Documento que reúne um ou mais lotes de um mesmo fornecedor. A plataforma identifica a ata automaticamente a partir do lote escolhido.</td></tr>
+        <tr><td><b>Estrutura</b></td><td>Conjunto montado no local do evento, como PCBOM, PEO, PRT, toldo, vestiário ou Central de Distribuição. A plataforma traz 16 estruturas-modelo, e também é possível montar uma estrutura nova.</td></tr>
+        <tr><td><b>Composição</b></td><td>Cada item que forma a estrutura (piso, divisória, tomada, extintor, vigilância etc.), com código, unidade de medida e preço da Tabela Consolidada da SSP/BA.</td></tr>
+        <tr><td><b>Dias de realização</b></td><td>Dias em que o evento acontece. <b>Não inclui</b> montagem e desmontagem, que já estão embutidas no cálculo. Abaixo de 3 dias, a medição considera 3.</td></tr>
+        <tr><td><b>Composição física</b></td><td>Medida em m, m², m³, unidade, kit ou conjunto. <b>Recebe o desconto do lote.</b></td></tr>
+        <tr><td><b>Composição de tempo</b></td><td>Medida em diária ou turno (vigilância, limpeza, apoio). <b>Não recebe desconto</b> e é paga pela quantidade de diárias informada.</td></tr>
+        <tr><td><b>Situação do pedido</b></td><td>Etapa em que o pedido está: Rascunho, Enviado para aprovação, Aprovado, Em fiscalização, Encerrado ou Cancelado (seção 6).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="perfis">
+  <div class="num"><span>3</span><h2>Perfis de acesso</h2></div>
+  <p class="texto">Cada pessoa entra com login individual, pelo próprio e-mail, e recebe um perfil definido pelo gestor (CLIC/CPLAM). As permissões são garantidas pelo banco de dados, e não apenas pela tela: mesmo que alguém tente contornar a página, a alteração indevida é recusada.</p>
+  <div class="tab">
+    <table>
+      <thead><tr><th>Ação</th><th>Unidade demandante</th><th>Fiscal</th><th>Gestor (CLIC/CPLAM)</th><th>Consulta</th><th>Governança</th></tr></thead>
+      <tbody>
+        <tr><td>Criar pedido</td><td class="sim">Da própria unidade</td><td class="nao">Não</td><td class="sim">Sim</td><td class="nao">Não</td><td class="nao">Não</td></tr>
+        <tr><td>Ver pedidos</td><td>Da própria unidade</td><td>Os designados</td><td>Todos</td><td>Todos</td><td>Todos</td></tr>
+        <tr><td>Editar pedido</td><td class="sim">Só o autor, até a aprovação</td><td class="nao">Não</td><td class="sim">Sim</td><td class="nao">Não</td><td class="nao">Não</td></tr>
+        <tr><td>Marcar local no mapa</td><td class="sim">Autor, até a aprovação</td><td class="sim">Enviado, aprovado ou em fiscalização</td><td class="sim">Sim</td><td class="nao">Não</td><td class="nao">Não</td></tr>
+        <tr><td>Planilha de fiscalização</td><td class="sim">Sim</td><td class="sim">Sim</td><td class="sim">Sim</td><td class="sim">Sim</td><td class="sim">Sim</td></tr>
+        <tr><td>Dashboard</td><td>Dados da unidade</td><td>Pedidos designados</td><td>Todos</td><td>Todos</td><td>Todos</td></tr>
+        <tr><td>Aprovar o pedido</td><td class="nao">Não</td><td class="nao">Não</td><td class="sim">Sim</td><td class="nao">Não</td><td class="nao">Não</td></tr>
+        <tr><td>Registrar a OS e designar fiscais</td><td class="sim">Sim, após a aprovação</td><td class="nao">Não</td><td class="nao">Não</td><td class="nao">Não</td><td class="nao">Não</td></tr>
+        <tr><td>Lotes, atas e usuários</td><td class="nao">Não</td><td class="nao">Não</td><td class="sim">Cadastra</td><td class="nao">Não</td><td>Só visualiza</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="aviso dica"><p><strong>Dica.</strong> Colegas da mesma unidade enxergam os pedidos uns dos outros, mas só o autor altera. Para isso funcionar, todos devem escrever o nome da unidade da mesma forma no cadastro (por exemplo, sempre <b>CENAR</b>, e não ora "Cenar", ora "Centro de Atividades").</p></div>
+</section>
+
+<section id="acesso">
+  <div class="num"><span>4</span><h2>Primeiro acesso</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>O acesso é individual: cada servidor cria a própria conta com o seu e-mail. A conta só passa a funcionar depois de duas confirmações, a do e-mail e a do gestor (CLIC/CPLAM).</p>
+      <ol class="passos">
+        <li>Abra o endereço da plataforma e clique na aba <b>Criar conta</b>.</li>
+        <li>Preencha <b>nome completo</b>, <b>e-mail</b>, <b>senha</b> (mínimo de 6 caracteres), <b>órgão</b> e <b>unidade</b>. Clique em <span class="btn-ex">Criar conta</span>.</li>
+        <li>Abra a caixa de entrada do e-mail informado (verifique também o spam) e clique no <b>link de confirmação</b>.</li>
+        <li>Volte à plataforma e clique em <span class="btn-ex">Já confirmei</span>. A tela passa a mostrar <b>Cadastro aguardando aprovação</b>.</li>
+        <li>Aguarde o gestor (CLIC/CPLAM) aprovar o cadastro e definir o seu perfil. Depois, entre com e-mail e senha pela aba <b>Entrar</b>.</li>
+      </ol>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Não compartilhe a senha nem use a conta de outra pessoa. Todas as ações ficam registradas no histórico com o nome de quem as fez.</p></div>
+      <p>Esqueceu a senha? Na tela inicial, abra a aba <b>Esqueci a senha</b>, informe o e-mail cadastrado e siga o link recebido.</p>
+    </div>
+    <div>
+      <figure><img src="manual_02_criar_conta.webp" alt="Formulário de criação de conta com nome, e-mail, senha, órgão e unidade" loading="lazy" width="920" height="1050"><figcaption><b>Figura 1.</b> Aba Criar conta, preenchida.</figcaption></figure>
+    </div>
+  </div>
+  <div class="duas">
+    <figure><img src="manual_03_confirme_email.webp" alt="Tela pedindo a confirmação do e-mail" loading="lazy" width="920" height="352"><figcaption><b>Figura 2.</b> Tela exibida até a confirmação do e-mail.</figcaption></figure>
+    <figure><img src="manual_04_aguardando.webp" alt="Tela de cadastro aguardando aprovação" loading="lazy" width="920" height="288"><figcaption><b>Figura 3.</b> Cadastro aguardando a aprovação do gestor (CLIC/CPLAM).</figcaption></figure>
+  </div>
+</section>
+
+<section id="pedido">
+  <div class="num"><span>5</span><h2>Elaborar o pedido, passo a passo</h2></div>
+  <p class="texto">O pedido é preenchido na aba <b>Novo pedido</b>, em três blocos numerados. À direita (ou no rodapé, no celular), o <b>Resumo do pedido</b> mostra o valor atualizado a cada alteração e marca com ✓ os blocos já completos. O preenchimento fica salvo no navegador enquanto você trabalha, mas só segue para aprovação quando você clica em <span class="btn-ex">Enviar para aprovação</span>.</p>
+  <figure><img src="manual_05_tela_inicial.webp" alt="Tela inicial do pedido com os blocos Identificação, Lote e Estruturas e o resumo à direita" loading="lazy" width="1600" height="1000"><figcaption><b>Figura 4.</b> Visão geral da aba Novo pedido.</figcaption></figure>
+
+  <h3>5.1 Identificação do pedido</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>O órgão e a unidade vêm do seu cadastro e não podem ser alterados. Preencha os demais campos com os dados que constarão da Ordem de Serviço e da planilha de fiscalização.</p>
+      <div class="tab"><table><thead><tr><th>Campo</th><th>Como preencher</th></tr></thead><tbody>
+        <tr><td>Evento / operação</td><td>Nome oficial do evento, com o ano. Ex.: Carnaval 2027 — Circuito Osmar</td></tr>
+        <tr><td>Município e local</td><td>Município e endereço ou ponto de referência da montagem</td></tr>
+        <tr><td>Início e fim do evento</td><td>Datas de realização, sem montagem e desmontagem</td></tr>
+        <tr><td><b>Dias de realização</b></td><td>Número de dias do evento. É este número que entra no cálculo</td></tr>
+        <tr><td>Responsável local</td><td>Nome e posto ou cargo de quem acompanha a montagem, com telefone ou e-mail</td></tr>
+      </tbody></table></div>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Não some os dias de montagem e desmontagem aos dias de realização. Eles já estão incluídos no cálculo (seção 10). Informar a mais encarece o pedido.</p></div>
+    </div>
+    <figure><img src="manual_06_identificacao.webp" alt="Bloco de identificação preenchido" loading="lazy" width="1600" height="805"><figcaption><b>Figura 5.</b> Bloco 1, Identificação do pedido, preenchido.</figcaption></figure>
+  </div>
+
+  <h3>5.2 Escolha do lote</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>Clique no campo <b>Lote</b> e digite parte do número, da região, do nome do fornecedor ou do CNPJ. A lista mostra apenas os lotes <b>homologados</b>, com fornecedor, desconto e ata. Use as setas do teclado ou o mouse e confirme com <kbd>Enter</kbd> ou um clique.</p>
+      <p>Depois da escolha, aparece um quadro com o fornecedor, o CNPJ, o desconto, a situação do lote e a ata correspondente. Escolha o lote que atende a área onde o evento será realizado.</p>
+      <div class="aviso dica"><p><strong>Dica.</strong> Se nenhum lote aparecer, ainda não há lote homologado para a sua necessidade. Procure o gestor (CLIC/CPLAM) antes de montar o pedido.</p></div>
+    </div>
+    <div>
+      <figure><img src="manual_07_busca_lote.webp" alt="Busca de lote digitando risp bts" loading="lazy" width="1600" height="376"><figcaption><b>Figura 6.</b> Busca do lote pelo nome da região.</figcaption></figure>
+      <figure><img src="manual_08_lote_escolhido.webp" alt="Quadro com os dados do lote escolhido" loading="lazy" width="1600" height="453"><figcaption><b>Figura 7.</b> Lote escolhido: fornecedor, desconto, situação e ata.</figcaption></figure>
+    </div>
+  </div>
+
+  <h3>5.3 Inclusão das estruturas</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>No campo <b>Estrutura-modelo</b>, digite o nome da estrutura (por exemplo, "PCBOM", "PEO", "vestiário" ou "toldo") e escolha na lista. A estrutura entra no pedido já com todas as composições e quantidades do orçamento oficial.</p>
+      <ol class="passos">
+        <li><b>Confira o nome</b> da estrutura e, se quiser, ajuste-o para identificar o ponto (ex.: "PEO I BM — Campo Grande").</li>
+        <li>Em <b>Qtd. desta estrutura</b>, informe quantas estruturas iguais serão montadas. Ex.: 4 PEOs iguais = 4. Todas as composições são multiplicadas.</li>
+        <li><b>Ajuste as quantidades</b> das composições, quando necessário, diretamente na coluna Quantidade.</li>
+        <li>Para retirar um item, use o botão <b>✕</b> da linha. Para retirar a estrutura inteira, use <b>Remover</b>.</li>
+        <li>Para uma estrutura que não existe entre os modelos, clique em <span class="btn-sec">Criar nova estrutura</span> e adicione as composições uma a uma (seção 5.4).</li>
+      </ol>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Algumas estruturas exibem um aviso de itens do orçamento original que não constam da Tabela Consolidada. Esses itens não podem ser contratados pela ata e ficam fora do pedido até a validação da CEIRF.</p></div>
+    </div>
+    <figure><img src="manual_09_busca_estrutura.webp" alt="Busca de estrutura-modelo digitando pcbom" loading="lazy" width="1600" height="589"><figcaption><b>Figura 8.</b> Busca da estrutura-modelo pelo nome.</figcaption></figure>
+  </div>
+  <figure><img src="manual_10_estrutura.webp" alt="Estrutura PEO I BM com quantidade 4 e tabela de composições" loading="lazy" width="1600" height="1030"><figcaption><b>Figura 9.</b> Estrutura incluída: quantidade de estruturas, composições, preço com desconto e valor de cada linha.</figcaption></figure>
+
+  <h3>5.4 Inclusão de composições avulsas</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>Em qualquer estrutura, o botão <span class="btn-ex">＋ Adicionar composições</span> abre a busca no catálogo. Digite palavras em qualquer ordem (ex.: "tomada 20a", "extintor", "vigilante") ou o código. Cada resultado mostra o tipo (física ou tempo), o grupo, o preço e a unidade de medida.</p>
+      <p>Digite a quantidade no campo ao lado do item e pressione <kbd>Enter</kbd> ou clique em <b>Adicionar</b>. A janela continua aberta para novas inclusões. Itens já presentes na estrutura aparecem marcados em verde, com a quantidade atual. Clique em <span class="btn-sec">Concluir</span> ao terminar.</p>
+      <div class="aviso proibido"><p><strong>Não faça.</strong> Não inclua o mesmo item duas vezes por engano. Se ele já estiver na estrutura (marcado em verde), altere a quantidade na tabela em vez de adicioná-lo de novo.</p></div>
+    </div>
+    <figure><img src="manual_11_busca_composicoes.webp" alt="Janela de busca de composições com resultado para extintor" loading="lazy" width="1600" height="452"><figcaption><b>Figura 10.</b> Janela de busca de composições.</figcaption></figure>
+  </div>
+
+  <h3>5.5 Local de montagem (opcional neste momento)</h3>
+  <p class="texto">Cada estrutura tem o botão <b>📍 Marcar no mapa</b>. Se o ponto de montagem já for conhecido, marque-o agora; se não, o fiscal designado poderá marcá-lo depois. As três formas de marcação estão na seção 7.</p>
+
+  <h3>5.6 Conferência e envio</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>Antes de enviar, confira no <b>Resumo do pedido</b> os itens abaixo.</p>
+      <ol class="passos">
+        <li>Os três blocos estão marcados com <b>✓</b> (Identificação, Lote e Estruturas).</li>
+        <li><b>Dias para medição</b> e <b>Unidades (50 + dias + 35)</b> correspondem ao evento.</li>
+        <li>As diárias de vigilância e limpeza (Grupo II) correspondem ao período em que o serviço será prestado. A plataforma mostra um lembrete sempre que houver esses itens.</li>
+        <li>O <b>Total do pedido</b> está dentro do esperado.</li>
+      </ol>
+      <p>Use <span class="btn-sec">Salvar rascunho</span> para continuar depois, ou <span class="btn-ex">Enviar para aprovação</span> para encaminhar o pedido. Após o envio, o pedido recebe um número (ex.: CBMBA-2026-GWZ85M) e continua editável pelo autor até a aprovação.</p>
+      <figure><img src="manual_14_enviado.webp" alt="Faixa com o número do pedido e a situação Enviado para aprovação" loading="lazy" width="1600" height="52"><figcaption><b>Figura 11.</b> Faixa exibida após o envio, com o número e a situação do pedido.</figcaption></figure>
+    </div>
+    <figure class="estreita"><img src="manual_12_resumo.webp" alt="Resumo do pedido com desconto, dias, unidades, totais e botões" loading="lazy" width="580" height="1252"><figcaption><b>Figura 12.</b> Resumo do pedido, com os botões de salvar e enviar.</figcaption></figure>
+  </div>
+</section>
+
+<section id="ciclo">
+  <div class="num"><span>6</span><h2>Ciclo do pedido</h2></div>
+  <p class="texto">O pedido percorre cinco situações em sequência. O autor edita o conteúdo do pedido enquanto ele está em Rascunho ou Enviado para aprovação; depois da aprovação, o conteúdo não muda mais, e a unidade passa a registrar a OS e os fiscais. O gestor (CLIC/CPLAM) pode cancelar um pedido em qualquer etapa anterior ao encerramento. A <b>CLIC</b> e a <b>CPLAM</b> acompanham e aprovam o pedido; a OS e os fiscais são de responsabilidade da <b>própria unidade</b>.</p>
+  <div class="ciclo">
+    <div class="etapa" style="--cor:#6b7686"><b>Rascunho</b><small>Pedido salvo, ainda não encaminhado. Pode ser excluído pelo autor.</small><span class="quem">Unidade edita</span></div>
+    <div class="etapa" style="--cor:#145da0"><b>Enviado para aprovação</b><small>Aguarda análise. O autor ainda pode corrigir.</small><span class="quem">Unidade edita</span></div>
+    <div class="etapa" style="--cor:#1d6b3f"><b>Aprovado</b><small>A CLIC/CPLAM aprova. A unidade registra a OS e designa os fiscais.</small><span class="quem">Unidade registra a OS</span></div>
+    <div class="etapa" style="--cor:#b86200"><b>Em fiscalização</b><small>Montagem e vistoria em curso; o fiscal marca o local e usa a planilha.</small><span class="quem">Fiscal atua</span></div>
+    <div class="etapa" style="--cor:#5b3fa3"><b>Encerrado</b><small>Execução medida e aceita. O pedido fica disponível só para consulta.</small><span class="quem">Somente consulta</span></div>
+  </div>
+  <div class="lado"><div class="etapa" style="--cor:#9e1f1f"><b>Cancelado</b><small>Decisão do gestor (CLIC/CPLAM). O pedido deixa de somar no valor a sacar do lote.</small></div></div>
+  <h3>Quem faz o quê depois do envio</h3>
+  <div class="tab"><table><thead><tr><th>Papel</th><th>Quem exerce</th><th>Base</th></tr></thead><tbody>
+    <tr><td>Acompanhamento e aprovação do pedido</td><td>CLIC e CPLAM (perfil Gestor)</td><td>—</td></tr>
+    <tr><td>Expedição da OS</td><td>Unidade demandante, após a aprovação</td><td>TR 5.2.1.2</td></tr>
+    <tr><td>Designação dos fiscais</td><td>Unidade demandante, na OS</td><td>TR 7.1.1.1.2</td></tr>
+    <tr><td>Fiscalização técnica</td><td>CEIRF ou setor de engenharia da unidade participante</td><td>TR 7.1.1.1.2, I</td></tr>
+    <tr><td>Fiscalização setorial</td><td>Indicada pela unidade demandante e designada na OS</td><td>TR 7.1.1.1.2, III</td></tr>
+    <tr><td>Recebimento do processo SEI para o saque</td><td>CLIC/SSP-BA</td><td>—</td></tr>
+  </tbody></table></div>
+  <h3>Registrar a OS e designar os fiscais</h3>
+  <div class="grid2">
+    <div class="texto">
+      <p>Depois que a CLIC/CPLAM aprova o pedido, qualquer usuário da unidade demandante pode registrar a Ordem de Serviço expedida pela unidade e designar os fiscais:</p>
+      <ol class="passos">
+        <li>Abra a aba <b>Pedidos da unidade</b> e localize o pedido com a situação <b>Aprovado</b>.</li>
+        <li>Clique em <span class="btn-ex">Registrar OS e fiscais</span>.</li>
+        <li>Informe o <b>número</b> e a <b>data</b> da OS, exatamente como constam no documento expedido.</li>
+        <li>Marque um ou mais fiscais. A caixa de filtro localiza o fiscal por nome, órgão ou unidade.</li>
+        <li>Clique em <span class="btn-ex">Salvar OS e fiscais</span>.</li>
+      </ol>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Só aparecem na lista os usuários com perfil <b>Fiscal</b> já aprovados. Se o fiscal não estiver na lista, ele precisa criar a conta e pedir à CLIC/CPLAM a aprovação com o perfil Fiscal.</p></div>
+      <div class="aviso proibido"><p><strong>Não faça.</strong> Não registre na plataforma uma OS que ainda não foi expedida. A plataforma não substitui o documento oficial: ela apenas registra o número e a data.</p></div>
+    </div>
+    <figure><img src="manual_18_os_fiscais.webp" alt="Janela de registro da OS e designação dos fiscais" loading="lazy" width="1440" height="684"><figcaption><b>Figura 13.</b> Registro da OS e designação dos fiscais pela unidade.</figcaption></figure>
+  </div>
+  <div class="aviso dica"><p><strong>Dica.</strong> Rascunhos e pedidos cancelados não entram na consolidação do valor sacado de cada lote. Os pedidos enviados, aprovados, em fiscalização e encerrados entram.</p></div>
+</section>
+
+<section id="mapa">
+  <div class="num"><span>7</span><h2>Local das estruturas no mapa</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>Marcar o ponto exato de cada estrutura permite que o gestor (CLIC/CPLAM), os fiscais e a governança vejam no mapa onde tudo será montado. A marcação é feita pelo botão <b>📍</b> da estrutura e só é gravada ao clicar em <span class="btn-ex">Salvar local</span>.</p>
+      <div class="tab"><table><thead><tr><th>Forma</th><th>Como fazer</th><th>Quando usar</th></tr></thead><tbody>
+        <tr><td><b>GPS</b></td><td>Botão "Usar minha localização". Na primeira vez, permita o acesso à localização</td><td>No local da montagem, pelo celular, ao ar livre</td></tr>
+        <tr><td><b>Toque no mapa</b></td><td>Aproxime o mapa e toque no ponto exato</td><td>No computador ou para ajustar o GPS</td></tr>
+        <tr><td><b>Coordenadas</b></td><td>Cole ou digite no formato <b>-12.984900, -38.524500</b> e clique em Aplicar</td><td>Quando o ponto foi copiado do Google Maps ou de um documento</td></tr>
+      </tbody></table></div>
+      <p>Quem pode marcar: o <b>autor</b> do pedido, até a aprovação; o <b>fiscal designado</b> pela unidade, com o pedido aprovado ou em fiscalização; e o <b>gestor (CLIC/CPLAM)</b>. Cada marcação registra a forma usada, a precisão do GPS, quem marcou e quando.</p>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Se o GPS indicar precisão pior que 50 metros, ajuste o ponto tocando no mapa. Pontos fora da Bahia geram um alerta para conferência.</p></div>
+    </div>
+    <figure><img src="manual_13_local.webp" alt="Janela de local da estrutura com botões de GPS, coordenadas e salvar" loading="lazy" width="1600" height="247"><figcaption><b>Figura 14.</b> Ferramentas da janela de local: GPS, coordenadas digitadas e salvar.</figcaption></figure>
+  </div>
+</section>
+
+<section id="planilha">
+  <div class="num"><span>8</span><h2>Planilha de fiscalização</h2></div>
+  <p class="texto">O botão <span class="btn-ex">Planilha de fiscalização</span>, disponível no pedido e na lista de pedidos, gera um arquivo Excel com os cinco documentos do checklist de execução. A plataforma preenche tudo o que já é conhecido no pedido; ao fiscal cabe apenas o que só existe na execução.</p>
+  <div class="tab">
+    <table>
+      <thead><tr><th>Aba</th><th>Preenchido pela plataforma</th><th>Preenchido pelo fiscal</th></tr></thead>
+      <tbody>
+        <tr><td><b>1 — Ordem de Serviço</b></td><td>Ata, lote, fornecedor, CNPJ, evento, unidade, local, período, dias, estruturas e valores</td><td>Preposto, saldo do contrato e assinaturas</td></tr>
+        <tr><td><b>2 — Planilha Orçamentária</b></td><td>Todas as composições, com preço, desconto, unidades e subtotais em fórmulas</td><td>Elaborado e conferido por</td></tr>
+        <tr><td><b>3 — Cronograma</b></td><td>Datas do evento</td><td>Datas de montagem, vistoria e desmontagem; horários e condições</td></tr>
+        <tr><td><b>4 — Checklist</b></td><td>Itens, quantidade autorizada, valor e cálculo automático da glosa</td><td>Quantidade instalada, conforme (S/N), classe de glosa, ocorrências</td></tr>
+        <tr><td><b>5 — Medição</b></td><td>Valor autorizado, glosas, valor medido e valor para faturamento, ligados por fórmula</td><td>Resultado, aceite e valor faturado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="texto">Na aba 4, basta digitar a <b>classe de glosa</b> na linha do item com falha para que o percentual e o valor sejam calculados, conforme o TR (7.1.1.1.2, VI): <b>b</b> 30% (divisória dupla trocada sem autorização), <b>c</b> 10% (falha estética leve), <b>d</b> 20% (falha funcional moderada), <b>e</b> 50% (falha grave) e <b>f</b> 100% (falha crítica de segurança ou serviço não executado). A classe <b>a</b> (troca autorizada) é lançada em valor, na coluna própria.</p>
+</section>
+
+<section id="acompanhar">
+  <div class="num"><span>9</span><h2>Acompanhamento e dashboard</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>A aba <b>Pedidos da unidade</b> lista todos os pedidos da sua unidade, com número, situação, evento, lote, dias, valor e nº da OS. A busca aceita número, evento, município, lote ou fornecedor, e o filtro separa por situação. O botão <b>Abrir / editar</b> aparece enquanto o pedido é editável; depois, aparece <b>Ver</b>.</p>
+      <p>A aba <b>Dashboard</b> reúne os indicadores dos pedidos que você pode ver: número de pedidos e estruturas, valores, municípios, alertas de governança, mapa das estruturas, gráficos por órgão, município e estrutura e a tabela de mapeamento, que pode ser baixada em Excel.</p>
+      <div class="aviso dica"><p><strong>Dica.</strong> O alerta "estrutura sem local marcado" indica estruturas que ainda não aparecem no mapa. Marque-as pelo botão 📍 enquanto o pedido estiver editável.</p></div>
+    </div>
+    <figure><img src="manual_15_lista_pedidos.webp" alt="Lista de pedidos da unidade" loading="lazy" width="1600" height="393"><figcaption><b>Figura 15.</b> Lista de pedidos da unidade.</figcaption></figure>
+  </div>
+  <figure><img src="manual_16_dashboard.webp" alt="Dashboard com filtros, indicadores e alertas" loading="lazy" width="1600" height="732"><figcaption><b>Figura 16.</b> Dashboard: filtros, indicadores e alertas.</figcaption></figure>
+</section>
+
+<section id="calculo">
+  <div class="num"><span>10</span><h2>Como o valor é calculado</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>O cálculo segue o Termo de Referência (subitens 7.1.1.1.2.1 a 7.1.1.1.2.11). O preço de cada composição física corresponde a um evento de referência de 100 unidades: 50 de mobilização, 15 dias de realização e 35 de desmobilização. O pedido paga as 85 unidades fixas de montagem e desmontagem mais os dias informados.</p>
+      <div class="formula">Composição física:<br>Valor = (Quantidade × PU com desconto) ÷ 100 × (50 + dias + 35)<br><br>Composição de tempo:<br>Valor = Quantidade de diárias × PU, sem desconto</div>
+      <p>O preço com desconto é arredondado para duas casas decimais (função ARRED), e eventos com menos de 3 dias são medidos como 3 dias (88 unidades).</p>
+    </div>
+    <div>
+      <p class="amostra">Exemplo com valores ilustrativos (desconto hipotético de 10%):</p>
+      <div class="conta">
+        <span>Item</span><span>Toldo SSP-TLD-003, 100 m²</span><span></span>
+        <span>PU de referência</span><span>com BDI</span><span>R$ 79,93</span>
+        <span>PU com desconto</span><span>79,93 × (1 − 10%)</span><span>R$ 71,94</span>
+        <span>Valor do item</span><span>100 m² × 71,94</span><span>R$ 7.194,00</span>
+        <span>Unidades</span><span>50 + 5 dias + 35</span><span>90</span>
+        <span class="tot">Valor no pedido</span><span class="tot">7.194,00 ÷ 100 × 90</span><span class="tot">R$ 6.474,60</span>
+      </div>
+      <p class="amostra" style="margin-top:14px">Diárias de vigilância (tempo): 5 diárias × R$ 854,39 = <b>R$ 4.271,95</b>, sem desconto.</p>
+    </div>
+  </div>
+</section>
+
+<section id="celular">
+  <div class="num"><span>11</span><h2>Uso no celular e no tablet</h2></div>
+  <div class="grid2">
+    <div class="texto">
+      <p>A plataforma se adapta à tela. No celular, o menu vira uma linha que rola para o lado, as composições aparecem em cartões com código, tipo, descrição, quantidade e valor, e uma barra fixa no rodapé mostra o <b>total do pedido</b> com o atalho para o resumo e o envio.</p>
+      <p>O celular é a melhor forma de marcar o local pelo GPS. A elaboração de pedidos grandes, com muitas estruturas, é mais confortável no computador.</p>
+      <div class="aviso atencao"><p><strong>Atenção.</strong> Ao usar o GPS pela primeira vez, o navegador pergunta se o site pode acessar a localização. Toque em <b>Permitir</b>. Se tiver bloqueado por engano, libere nas configurações do navegador (no Chrome, pelo cadeado ao lado do endereço).</p></div>
+    </div>
+    <figure class="estreita"><img src="manual_17_celular.webp" alt="Pedido aberto no celular com composições em cartões e barra de total" loading="lazy" width="780" height="1688"><figcaption><b>Figura 17.</b> Pedido aberto no celular.</figcaption></figure>
+  </div>
+</section>
+
+<section id="boas">
+  <div class="num"><span>12</span><h2>Boas práticas</h2></div>
+  <div class="duas">
+    <div class="coluna faca">
+      <h3>Faça</h3>
+      <ul>
+        <li>Confira o lote antes de incluir as estruturas: o desconto e o fornecedor vêm dele.</li>
+        <li>Informe apenas os dias de realização do evento.</li>
+        <li>Revise as diárias de vigilância e limpeza, que não seguem a regra das 85 unidades.</li>
+        <li>Dê nomes claros às estruturas quando houver vários pontos de montagem.</li>
+        <li>Marque o local de cada estrutura assim que ele for definido.</li>
+        <li>Envie o pedido com antecedência. O TR (item 5.2.1.2) prevê a expedição da OS, preferencialmente, com 45 dias de antecedência para o Carnaval de Salvador e operações de grande porte, 30 dias para a Micareta de Feira de Santana e eventos equivalentes e 25 dias para os demais eventos.</li>
+      </ul>
+    </div>
+    <div class="coluna naofaca">
+      <h3>Não faça</h3>
+      <ul>
+        <li>Não some montagem e desmontagem aos dias de realização.</li>
+        <li>Não crie uma estrutura nova quando houver estrutura-modelo equivalente.</li>
+        <li>Não duplique composições na mesma estrutura.</li>
+        <li>Não compartilhe a senha nem use a conta de outra pessoa.</li>
+        <li>Não envie o pedido sem conferir o resumo.</li>
+        <li>Não trate a plataforma como substituta do processo no SEI.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="num"><span>13</span><h2>Dúvidas frequentes e solução de problemas</h2></div>
+  <details><summary>Criei a conta, mas não recebi o e-mail de confirmação.</summary><p>Verifique a caixa de spam ou lixo eletrônico. Se não estiver lá, entre com o e-mail e a senha e clique em "Reenviar e-mail" na tela de confirmação.</p></details>
+  <details><summary>Confirmei o e-mail e a tela diz "Cadastro aguardando aprovação".</summary><p>É o esperado. O gestor (CLIC/CPLAM) precisa aprovar o cadastro e definir o seu perfil. Depois disso, clique em "Verificar novamente" ou entre de novo.</p></details>
+  <details><summary>Não aparece nenhum lote para escolher.</summary><p>Só aparecem lotes homologados. Se a lista estiver vazia, ainda não há lote homologado disponível. Procure o gestor (CLIC/CPLAM).</p></details>
+  <details><summary>Não consigo mais editar o meu pedido.</summary><p>Depois que o pedido é aprovado (situação "Aprovado"), a unidade só consulta. Para corrigir, entre em contato com o gestor (CLIC/CPLAM). Pedidos de colegas da unidade também aparecem somente para consulta: apenas o autor edita.</p></details>
+  <details><summary>Um colega da minha unidade não vê os meus pedidos.</summary><p>O nome da unidade no cadastro dele provavelmente está escrito de outra forma. Peça ao gestor (CLIC/CPLAM) para padronizar o nome da unidade na aba Usuários.</p></details>
+  <details><summary>Uma estrutura-modelo mostra aviso de itens fora da tabela consolidada.</summary><p>Esses itens constam do orçamento original, mas não da tabela licitada, e por isso não podem ser contratados pela ata. Se forem necessários, verifique com o gestor (CLIC/CPLAM) se existe composição equivalente no catálogo e inclua-a pela busca.</p></details>
+  <details><summary>O total do pedido mudou depois de alguns dias.</summary><p>O desconto vem do lote. Se o gestor (CLIC/CPLAM) atualizar o desconto do lote, os pedidos em rascunho ou enviados passam a usar o novo desconto quando forem abertos e salvos novamente.</p></details>
+  <details><summary>O botão de localização não funciona.</summary><p>Confirme que a permissão de localização está liberada para o site e que o GPS do celular está ligado. Em locais fechados, a precisão cai; nesse caso, toque no ponto do mapa ou digite as coordenadas.</p></details>
+  <details><summary>Aparece "Você não tem permissão para esta operação".</summary><p>A operação não é permitida para o seu perfil ou para a situação atual do pedido (seção 3). Se entender que deveria ter acesso, procure o gestor (CLIC/CPLAM).</p></details>
+</section>
+
+</main>
+
+<footer>
+  <div>
+    <p><b>F.O.L.I.A. — Frente Operacional de Logística, Infraestrutura e Apoio</b> · Secretaria da Segurança Pública do Estado da Bahia</p>
+    <p>Manual do Usuário · versão 1.0 · novembro de 2026. As telas deste manual usam dados fictícios de exemplo. Dúvidas sobre lotes, atas, aprovação de pedidos e acesso: CLIC/CPLAM.</p>
+  </div>
+</footer>
+
+</body>
+</html>
