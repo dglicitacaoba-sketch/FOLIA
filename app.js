@@ -34,7 +34,8 @@
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
   function lerNumero(v) { var s = String(v).trim(); if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", "."); return Number(s) || 0; }
-  function dataBR(iso) { if (!iso) return ""; var p = String(iso).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+  // Segurança: só formata AAAA-MM-DD; qualquer outro texto perde os caracteres que poderiam virar HTML.
+  function dataBR(iso) { if (!iso) return ""; var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(iso).replace(/[<>&"']/g, ""); }
   function dataHora(ts) {
     if (!ts) return "";
     var d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
@@ -48,12 +49,12 @@
     t.textContent = msg; t.classList.add("visivel");
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("visivel"); }, 3200);
   }
-  function selStatus(s) { return '<span class="status st-' + s + '">' + esc(STATUS[s] || s) + "</span>"; }
+  function selStatus(s) { return '<span class="status st-' + esc(s) + '">' + esc(STATUS[s] || s) + "</span>"; }
   function nomeLote(n) {
     var l = lotes.filter(function (x) { return x.numero === Number(n); })[0] || D.lotesIniciais.filter(function (x) { return x.numero === Number(n); })[0];
     return l ? l.nome : "";
   }
-  function nn(n) { return String(n).padStart(2, "0"); }
+  function nn(n) { var s = String(n); return /^\d+$/.test(s) ? s.padStart(2, "0") : s.replace(/[<>&"']/g, ""); }
   function opOrgaos(sel) {
     return '<option value="">Selecione…</option>' + D.orgaos.map(function (o) {
       return '<option value="' + o.sigla + '"' + (sel === o.sigla ? " selected" : "") + ">" + o.sigla + " — " + esc(o.nome) + "</option>";
@@ -272,6 +273,8 @@
     var b = e.target.closest("button[data-aba]"); if (b) abrirAba(b.dataset.aba);
   });
   function abrirAba(nome) {
+    // Só abre abas do perfil logado (defesa extra: os dados já são protegidos pelas regras do Firestore).
+    if (!eu || !abasDoPerfil().some(function (a) { return a[0] === nome; })) return;
     if (abaAtual === "lotes" && nome !== "lotes" && lotesAlterados().length &&
       !confirm("Há lotes com alterações não salvas. Sair da aba e descartá-las?")) {
       document.querySelectorAll("#menu button").forEach(function (b) { b.classList.toggle("ativo", b.dataset.aba === "lotes"); });
@@ -889,15 +892,15 @@
     }).sort(function (a, b) { return String(b.numero).localeCompare(String(a.numero)); });
     var linhas = lista.map(function (p) {
       var r = calcularSalvo(p);
-      var acoes = '<button class="btn sec peq" data-acao="abrir" data-id="' + p.id + '">' + (podeEditar(p) ? "Abrir / editar" : (eu.perfil === "fiscal" && podeMarcarLocal(p) ? "Ver / marcar locais" : "Ver")) + "</button>" +
-        '<button class="btn peq" data-acao="xlsx" data-id="' + p.id + '">Planilha</button>';
-      if (eu.perfil === "gestor") acoes += '<button class="btn sec peq" data-acao="gerir" data-id="' + p.id + '">Gerir</button>';
-      if (podeRegistrarOS(p)) acoes += '<button class="btn peq" data-acao="os-fiscais" data-id="' + p.id + '">' + (p.os && p.os.numero ? "OS e fiscais" : "Registrar OS e fiscais") + "</button>";
+      var acoes = '<button class="btn sec peq" data-acao="abrir" data-id="' + esc(p.id) + '">' + (podeEditar(p) ? "Abrir / editar" : (eu.perfil === "fiscal" && podeMarcarLocal(p) ? "Ver / marcar locais" : "Ver")) + "</button>" +
+        '<button class="btn peq" data-acao="xlsx" data-id="' + esc(p.id) + '">Planilha</button>';
+      if (eu.perfil === "gestor") acoes += '<button class="btn sec peq" data-acao="gerir" data-id="' + esc(p.id) + '">Gerir</button>';
+      if (podeRegistrarOS(p)) acoes += '<button class="btn peq" data-acao="os-fiscais" data-id="' + esc(p.id) + '">' + (p.os && p.os.numero ? "OS e fiscais" : "Registrar OS e fiscais") + "</button>";
       if ((eu.perfil === "gestor") || (eu.perfil === "unidade" && p.autorUid === eu.uid && p.status === "rascunho"))
-        acoes += '<button class="btn perigo peq" data-acao="excluir" data-id="' + p.id + '">Excluir</button>';
+        acoes += '<button class="btn perigo peq" data-acao="excluir" data-id="' + esc(p.id) + '">Excluir</button>';
       return '<tr><td class="cod">' + esc(p.numero) + "</td><td>" + selStatus(p.status) + "</td><td>" + esc(p.orgao) + " / " + esc(p.unidade) +
         '<br><small style="color:var(--suave)">' + esc(p.autorNome || "") + "</small></td><td>" + esc(p.evento) + (p.municipio ? '<br><small style="color:var(--suave)">' + esc(p.municipio) + "</small>" : "") +
-        "</td><td>" + esc(rotuloLoteAta(p)) + '</td><td class="num">' + p.dias + '</td><td class="num"><b>' + num(r.total) + "</b></td>" +
+        "</td><td>" + esc(rotuloLoteAta(p)) + '</td><td class="num">' + esc(p.dias) + '</td><td class="num"><b>' + num(r.total) + "</b></td>" +
         "<td>" + (p.os && p.os.numero ? esc(p.os.numero) : "—") + (nomesFiscaisDe(p).length ? '<br><small style="color:var(--suave)">Fiscal: ' + esc(nomesFiscaisDe(p).join(", ")) + "</small>" : "") + '</td><td><div class="linha-acoes">' + acoes + "</div></td></tr>";
     }).join("");
     var opSt = '<option value="">Todas as situações</option>' + Object.keys(STATUS).map(function (s) { return '<option value="' + s + '"' + (filtroPedidos.status === s ? " selected" : "") + ">" + STATUS[s] + "</option>"; }).join("");
@@ -939,7 +942,7 @@
     var r = calcularSalvo(p);
     modalEl.dataset.tipo = "ver";
     modalEl.innerHTML = '<div class="modal-caixa"><div class="modal-topo"><div><h2>Pedido ' + esc(p.numero) + "</h2><p class=\"dica\" style=\"margin:0\">" + selStatus(p.status) + " · " +
-      esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + p.dias + " dia(s) · " + esc(rotuloLoteAta(p)) + " · total " + rs(r.total) + "</p></div>" +
+      esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + esc(p.dias) + " dia(s) · " + esc(rotuloLoteAta(p)) + " · total " + rs(r.total) + "</p></div>" +
       '<button class="btn sec" data-acao="fechar-modal">Fechar</button></div><div class="m-res">' +
       r.estruturas.map(function (e) {
         var idx = r.estruturas.indexOf(e); var lc = localDe(p, e.estrutura, idx); var pm = podeMarcarLocal(p);

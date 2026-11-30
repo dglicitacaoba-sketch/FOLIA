@@ -10,7 +10,7 @@ Base normativa: Termo de Referência de Estruturas Provisórias (proc. 020.16859
 - **Login e dados:** Firebase, no plano Spark gratuito.
   - Authentication por e-mail e senha.
   - Cloud Firestore na região southamerica-east1.
-- **Segurança:** as regras ficam em `firestore.rules`, coladas no console do Firebase. Esse arquivo não precisa estar no GitHub.
+- **Segurança:** as regras ficam em `firestore.rules`, coladas no console do Firebase. O arquivo fica no repositório só como cópia versionada (as regras não são segredo; a proteção vem do conteúdo delas). Alterar o arquivo não muda nada no Firebase: é preciso colar e publicar no console.
 
 | Arquivo | Função |
 | --- | --- |
