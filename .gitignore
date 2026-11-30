@@ -1,0 +1,24 @@
+# Documentos institucionais (repositório público): nunca enviar ao GitHub
+docs-referencia/
+*.pdf
+
+# Credenciais: service account do Firebase/Google e variáveis de ambiente
+*firebase-adminsdk*.json
+serviceAccount*.json
+service-account*.json
+credenciais*.json
+*.pem
+*.key
+.env
+.env.*
+
+# Ferramentas locais
+.firebase/
+firebase-debug.log
+node_modules/
+.claude/settings.local.json
+
+# Lixo do sistema
+Thumbs.db
+desktop.ini
+.DS_Store

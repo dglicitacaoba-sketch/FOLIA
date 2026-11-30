@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Publicar no GitHub",
+      "type": "shell",
+      "command": "powershell",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/ferramentas/publicar.ps1"],
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Verificar o site",
+      "type": "shell",
+      "command": "node ferramentas/verificar.js",
+      "presentation": { "reveal": "always" },
+      "problemMatcher": []
+    }
+  ]
+}

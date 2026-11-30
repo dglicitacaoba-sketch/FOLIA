@@ -1,0 +1,33 @@
+#!/bin/sh
+# Trava de segurança do F.O.L.I.A. (roda sozinha a cada "git commit").
+# Impede commit de documentos institucionais e credenciais, e de código quebrado.
+# Ativada por: git config core.hooksPath ferramentas/hooks
+
+arquivos=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$arquivos" ] && exit 0
+erro=0
+
+for f in $arquivos; do
+  case "$f" in
+    docs-referencia/*|*.pdf|*.PDF|.env|.env.*|*.pem|*.key|*firebase-adminsdk*|*serviceAccount*|*service-account*|*credenciais*)
+      echo "BLOQUEADO: $f (documento institucional ou credencial)"; erro=1 ;;
+  esac
+done
+
+suspeitos=$(git grep --cached -l -E '"private''_key"|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' -- $arquivos 2>/dev/null)
+if [ -n "$suspeitos" ]; then
+  echo "BLOQUEADO: chave privada encontrada em:"; echo "$suspeitos"; erro=1
+fi
+
+if command -v node >/dev/null 2>&1; then
+  node ferramentas/verificar.js || erro=1
+else
+  echo "Aviso: Node.js não encontrado; verificação de sintaxe pulada."
+fi
+
+if [ $erro -ne 0 ]; then
+  echo ""
+  echo "Commit cancelado. Tire o arquivo com: git restore --staged <arquivo>"
+  exit 1
+fi
+exit 0
