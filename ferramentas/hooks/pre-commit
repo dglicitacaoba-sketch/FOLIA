@@ -9,7 +9,7 @@ erro=0
 
 for f in $arquivos; do
   case "$f" in
-    docs-referencia/*|*.pdf|*.PDF|.env|.env.*|*.pem|*.key|*firebase-adminsdk*|*serviceAccount*|*service-account*|*credenciais*)
+    docs-referencia/*|*.pdf|*.PDF|.env|.env.*|*.pem|*.key|*firebase-adminsdk*|*serviceAccount*|*service-account*|*credenciais*|*[Bb]ackup-codes*|*[Bb]ackup_codes*|*recovery-codes*)
       echo "BLOQUEADO: $f (documento institucional ou credencial)"; erro=1 ;;
   esac
 done
