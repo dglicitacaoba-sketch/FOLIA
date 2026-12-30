@@ -24,7 +24,9 @@ var FoliaCalc = (function () {
   // Calcula uma linha (uma composição dentro de uma estrutura).
   // composicao: item do catálogo; quantidade: quantidade física já multiplicada;
   // desconto: fração (0,1234 = 12,34%); dias: dias de realização do evento.
-  function calcularLinha(composicao, quantidade, desconto, dias, regras) {
+  // descontoGrupoII: true = o desconto do lote também incide no Grupo II (regra do TR, 5.6.1.1 e 5.6.1.3);
+  // se não for informado, vale regras.desconto_grupo_II (regra anterior, sem desconto no Grupo II).
+  function calcularLinha(composicao, quantidade, desconto, dias, regras, descontoGrupoII) {
     var q = Number(quantidade) || 0;
     var pu = composicao.valor_com_bdi;
     var grupo = composicao.grupo_calculo;
@@ -39,7 +41,8 @@ var FoliaCalc = (function () {
     }
 
     if (grupo === "II") {
-      var d2 = regras.desconto_grupo_II ? desconto : 0; // RN04: tempo sem desconto
+      var aplica = descontoGrupoII === undefined ? !!regras.desconto_grupo_II : !!descontoGrupoII;
+      var d2 = aplica ? desconto : 0; // Grupo II: desconto do lote, sem a fórmula 50 + dias + 35 (TR 7.1.1.1.2.11)
       var puc2 = arred(pu * (1 - d2));
       return { grupo: "II", quantidade: q, puReferencial: pu, desconto: d2, puContratado: puc2,
         valorTotalItem: null, unidades: null, valor: arred(q * puc2), calculado: true };
@@ -50,10 +53,18 @@ var FoliaCalc = (function () {
       valorTotalItem: null, unidades: null, valor: 0, calculado: false };
   }
 
+  // Regra de cálculo do pedido:
+  //   1 (ou campo ausente) = regra anterior: Grupo II sem desconto. Mantida nos pedidos antigos para não mudar valores já salvos.
+  //   2 = regra do TR: o desconto do lote incide em todos os itens, inclusive no Grupo II.
+  var REGRA_ATUAL = 2;
+  function regraDoPedido(pedido) { return pedido && Number(pedido.regraCalculo) >= 2 ? 2 : 1; }
+
   // Calcula um pedido inteiro. indice: mapa código -> composição do catálogo.
   function calcularPedido(pedido, ata, indice, regras) {
     var desconto = ata ? ata.desconto : 0;
-    var resultado = { estruturas: [], totalI: 0, totalII: 0, total: 0, pendentes: 0, desconto: desconto,
+    var regra = regraDoPedido(pedido);
+    var descontoII = regra >= 2 ? true : !!regras.desconto_grupo_II;
+    var resultado = { estruturas: [], totalI: 0, totalII: 0, total: 0, pendentes: 0, desconto: desconto, regra: regra, descontoGrupoII: descontoII,
       diasMedicao: diasMedicao(pedido.dias, regras), unidadesGrupoI: unidadesGrupoI(pedido.dias, regras) };
 
     (pedido.estruturas || []).forEach(function (est) {
@@ -66,7 +77,7 @@ var FoliaCalc = (function () {
           linhas.push({ item: it, comp: null, calc: null });
           return;
         }
-        var calc = calcularLinha(comp, (Number(it.quantidade) || 0) * mult, desconto, pedido.dias, regras);
+        var calc = calcularLinha(comp, (Number(it.quantidade) || 0) * mult, desconto, pedido.dias, regras, descontoII);
         subtotal = arred(subtotal + calc.valor);
         if (calc.grupo === "I") resultado.totalI = arred(resultado.totalI + calc.valor);
         else if (calc.grupo === "II") resultado.totalII = arred(resultado.totalII + calc.valor);
@@ -80,7 +91,7 @@ var FoliaCalc = (function () {
   }
 
   return { arred: arred, diasMedicao: diasMedicao, unidadesGrupoI: unidadesGrupoI,
-    calcularLinha: calcularLinha, calcularPedido: calcularPedido };
+    calcularLinha: calcularLinha, calcularPedido: calcularPedido, regraDoPedido: regraDoPedido, REGRA_ATUAL: REGRA_ATUAL };
 })();
 
 if (typeof module !== "undefined") module.exports = FoliaCalc;

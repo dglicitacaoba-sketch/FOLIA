@@ -112,8 +112,19 @@
   function salvarRascunho() { gravar(chaveRascunho(), rascunho); }
   function novoRascunho() {
     return { id: null, numero: null, status: "rascunho", orgao: eu.perfil === "unidade" ? eu.orgao : "", unidade: eu.perfil === "unidade" ? eu.unidade : "",
-      evento: "", municipio: "", local: "", inicio: "", fim: "", dias: 3, responsavel: "", contato: "", loteId: "", estruturas: [], fiscais: [] };
+      evento: "", municipio: "", local: "", inicio: "", fim: "", dias: 3, responsavel: "", contato: "", loteId: "", estruturas: [], fiscais: [], regraCalculo: FoliaCalc.REGRA_ATUAL };
   }
+  // Regra de cálculo (calc.js): pedidos salvos antes desta versão não têm "regraCalculo" e seguem a regra anterior
+  // (Grupo II sem desconto) para que nenhum valor salvo mude sozinho. Ao abrir um desses pedidos para editar,
+  // o editor já mostra os valores pela regra do TR e guarda o total antigo só para exibir o aviso; vale ao salvar.
+  function regraAnterior(p) { return FoliaCalc.regraDoPedido(p) < FoliaCalc.REGRA_ATUAL; }
+  function prepararEdicao(r) {
+    if (!r || !podeEditar(r) || !regraAnterior(r)) return r;
+    if (r.id) r._regraAnterior = { total: FoliaCalc.calcularPedido(r, fonteDesconto(r), IDX, R).total };
+    r.regraCalculo = FoliaCalc.REGRA_ATUAL;
+    return r;
+  }
+  function rotuloRegra(res) { return res.descontoGrupoII ? "Sim — regra do TR (5.6.1.1 e 5.6.1.3)" : "Não — regra anterior"; }
   function atasAtivas() { return atas.filter(function (a) { return a.ativa !== false; }); }
   function acharAta(id) { return atas.filter(function (a) { return a.id === id; })[0] || null; }
   function acharLote(id) { return lotes.filter(function (l) { return l.id === id; })[0] || null; }
@@ -188,7 +199,7 @@
       (eu.orgao ? " · " + esc(eu.orgao) + (eu.unidade ? " / " + esc(eu.unidade) : "") : "") + '<br><button id="btn-sair">Sair</button>';
     document.getElementById("btn-sair").onclick = function () { N.sair(); };
     document.getElementById("menu").innerHTML = abasDoPerfil().map(function (a) { return '<button data-aba="' + a[0] + '">' + a[1] + "</button>"; }).join("");
-    rascunho = carregar(chaveRascunho(), null) || novoRascunho();
+    rascunho = prepararEdicao(carregar(chaveRascunho(), null)) || novoRascunho();
     carregarDados().then(function () { abrirAba(abasDoPerfil()[0][0]); });
   }
 
@@ -421,7 +432,9 @@
     if (!(Number(rascunho.dias) >= 1)) avisos.push("Informe os dias de realização do evento.");
     if (res.pendentes) avisos.push(res.pendentes + " composição(ões) CHP/CHI com classificação pendente: não somadas.");
     if (res.estruturas.some(function (e) { return e.linhas.some(function (l) { return l.calc && l.calc.grupo === "II"; }); }))
-      avisos.push("Itens de tempo (diárias/turnos): confira se a quantidade corresponde às diárias do evento.");
+      avisos.push("Itens de tempo (diárias/turnos): confira se a quantidade corresponde às diárias do evento. Eles recebem o desconto do lote, mas não usam a fórmula 50 + dias + 35 (TR 7.1.1.1.2.11).");
+    if (rascunho._regraAnterior && !leitura)
+      avisos.push("Este pedido foi salvo pela regra anterior, sem desconto nos itens de tempo (total salvo: " + rs(rascunho._regraAnterior.total) + "). Os valores acima já estão pela regra do TR, com o desconto do lote em todos os itens, e passam a valer quando você salvar o pedido.");
     var nIt = rascunho.estruturas.reduce(function (s, e) { return s + e.itens.length; }, 0);
     var passos = [["Identificação", !!(rascunho.orgao && rascunho.unidade && rascunho.evento && Number(rascunho.dias) >= 1)], ["Lote", !!lote && loteHomologado(acharLote(lote.id))], ["Estruturas", nIt > 0]];
     var botoes = "";
@@ -444,6 +457,7 @@
       "<dt>Dias informados</dt><dd>" + (Number(rascunho.dias) || 0) + "</dd>" +
       "<dt>Dias para medição</dt><dd>" + res.diasMedicao + "</dd>" +
       "<dt>Unidades (50 + dias + 35)</dt><dd>" + res.unidadesGrupoI + "</dd>" +
+      "<dt>Desconto no Grupo II</dt><dd>" + rotuloRegra(res) + "</dd>" +
       "<dt>Estruturas</dt><dd>" + rascunho.estruturas.length + "</dd>" +
       "<dt>Grupo I — física</dt><dd>" + rs(res.totalI) + "</dd><dt>Grupo II — tempo</dt><dd>" + rs(res.totalII) + "</dd>" +
       '<dt class="total">Total do pedido</dt><dd class="total">' + rs(res.total) + "</dd></dl>" +
@@ -522,6 +536,8 @@
     p.lote = { id: lote.id, numero: lote.numero, nome: lote.nome, fornecedor: lote.fornecedor || "", cnpj: lote.cnpj || "", desconto: lote.desconto };
     p.ata = ataL ? { id: ataL.id, numero: ataL.numero } : null;
     delete p.ataId;
+    var migrou = p._regraAnterior ? p._regraAnterior.total : null; delete p._regraAnterior;
+    p.regraCalculo = FoliaCalc.REGRA_ATUAL;
     p.totais = { grupoI: res.totalI, grupoII: res.totalII, total: res.total };
     // pedido já existente: os locais são gravados um a um (marcarLocal) e não podem ser sobrescritos por uma cópia antiga
     var locaisAntes = p.locais; if (!novo) delete p.locais;
@@ -531,7 +547,8 @@
       var i = pedidos.findIndex(function (x) { return x.id === id; });
       if (i >= 0) pedidos[i] = Object.assign(pedidos[i], p); else pedidos.push(p);
       rascunho = p; salvarRascunho();
-      N.registrar(novo ? "pedido_criado" : (enviar ? "pedido_enviado" : "pedido_alterado"), p.numero, rs(res.total) + " · " + STATUS[p.status]);
+      N.registrar(novo ? "pedido_criado" : (enviar ? "pedido_enviado" : "pedido_alterado"), p.numero, rs(res.total) + " · " + STATUS[p.status] +
+        (migrou !== null ? " · recalculado pela regra do TR (antes " + rs(migrou) + ")" : ""));
       renderPedido();
       toast("Pedido " + p.numero + (enviar ? " enviado para aprovação" : " salvo") + ": " + rs(res.total));
     }, function (er) { toast("Não foi possível salvar: " + er.message); }).then(function () { ocupado(botao, false); });
@@ -606,6 +623,7 @@
     if (b.dataset.acao === "fechar-modal") fecharModal();
     else if (b.dataset.acao === "m-add") adicionarDaBusca(b.dataset.cod);
     else if (b.dataset.acao === "gerir-salvar") salvarGestao(b);
+    else if (b.dataset.acao === "gerir-recalcular") recalcularRegra(b);
     else if (b.dataset.acao === "os-salvar") salvarOsFiscais(b);
     else if (b.dataset.acao === "ver-local") { var pv = pedidoVisto; abrirMapaLocal(pv, Number(b.dataset.idx), function () { abrirVisualizacao(pv); }); }
   });
@@ -773,6 +791,23 @@
     });
     return out;
   }
+  // Cópia de segurança (Gestor e Governança): lê de novo tudo do banco e baixa em JSON. Não grava nada no banco,
+  // exceto o registro da exportação no histórico.
+  function exportarCopiaSeguranca(botao) {
+    ocupado(botao, true);
+    Promise.all([N.listarPedidos(), N.listarLotes(), N.listarAtas(), N.listarUsuarios()]).then(function (r) {
+      var copia = { sistema: "F.O.L.I.A.", geradoEm: new Date().toISOString(), geradoPor: { uid: eu.uid, nome: eu.nome, perfil: eu.perfil },
+        aviso: "Cópia de segurança somente para consulta e recuperação. Contém dados pessoais (nomes e e-mails): guarde em local restrito.",
+        contagem: { pedidos: r[0].length, lotes: r[1].length, atas: r[2].length, usuarios: r[3].length },
+        pedidos: r[0], lotes: r[1], atas: r[2], usuarios: r[3] };
+      var blob = new Blob([JSON.stringify(copia, null, 2)], { type: "application/json" });
+      var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = "FOLIA_copia_seguranca_" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "") + ".json";
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      N.registrar("copia_seguranca", "Banco", r[0].length + " pedidos · " + r[1].length + " lotes · " + r[2].length + " atas · " + r[3].length + " usuários");
+      toast("Cópia de segurança baixada: " + r[0].length + " pedido(s).");
+    }, function (er) { toast("Não foi possível gerar a cópia: " + er.message); }).then(function () { ocupado(botao, false); });
+  }
   function renderDashboard() {
     var el = document.getElementById("aba-dashboard");
     var lista = pedidosDash();
@@ -803,6 +838,9 @@
     var homSemAta = lotes.filter(function (l) { return loteHomologado(l) && !ataDoLote(l.id); });
     if (homSemAta.length && (eu.perfil === "gestor" || eu.perfil === "governanca")) alertas.push(["warning", homSemAta.length + " lote(s) homologado(s) ainda sem ata cadastrada", homSemAta.map(function (l) { return "Lote " + nn(l.numero); })]);
     if (semLocal) alertas.push(["warning", semLocal + " estrutura(s) sem local marcado no mapa", []]);
+    var regraAnt = pedidos.filter(function (p) { return p.status !== "cancelado" && regraAnterior(p); }); // todos, independentemente dos filtros
+    if (regraAnt.length && (eu.perfil === "gestor" || eu.perfil === "governanca"))
+      alertas.push(["warning", regraAnt.length + " pedido(s) calculado(s) pela regra anterior, sem desconto nos itens de tempo (Grupo II). O autor recalcula ao salvar; o gestor, em \"Gerir\".", regraAnt.map(function (p) { return p.numero; })]);
     var ROT = { critical: "Crítico", serious: "Atenção", warning: "Aviso" };
 
     var opO = '<option value="">Todos os órgãos</option>' + D.orgaos.map(function (o) { return '<option value="' + o.sigla + '"' + (filtroDash.orgao === o.sigla ? " selected" : "") + ">" + o.sigla + "</option>"; }).join("");
@@ -817,7 +855,9 @@
       " O período considera a data de início do evento.</p>" +
       '<div class="filtros dash-filtros"><select id="d-orgao">' + opO + '</select><select id="d-lote">' + opL + '</select><select id="d-sit">' + opS + '</select><select id="d-mun">' + opM + "</select>" +
       '<label class="inline">De <input type="date" id="d-de" value="' + esc(filtroDash.de) + '"></label><label class="inline">Até <input type="date" id="d-ate" value="' + esc(filtroDash.ate) + '"></label>' +
-      '<button class="btn sec" data-acao="d-limpar">Limpar filtros</button></div></div>' +
+      '<button class="btn sec" data-acao="d-limpar">Limpar filtros</button></div>' +
+      (eu.perfil === "gestor" || eu.perfil === "governanca" ? '<div class="linha-acoes" style="margin-top:10px"><button class="btn sec" data-acao="d-backup" title="Baixa um arquivo com todos os pedidos, lotes, atas e usuários, como estão agora no banco">💾 Exportar cópia de segurança</button>' +
+        '<span class="dica-inline">Só leitura: baixa um arquivo .json, sem alterar nada no banco.</span></div>' : "") + "</div>" +
       '<div class="kpis">' +
       kpi("Pedidos", lista.length) + kpi("Estruturas", nEst) + kpi("Valor dos pedidos", rs(total)) + kpi("Aprovado", rs(aprovado)) + kpi("Municípios", Object.keys(municipios).length) +
       kpi("Lotes ≥ 80% comprometidos", lotes80.length, lotes80.length ? "critical" : "") + "</div>" +
@@ -864,6 +904,7 @@
   });
   abaDash.addEventListener("click", function (e) {
     var b = e.target.closest("[data-acao]"); if (!b) return;
+    if (b.dataset.acao === "d-backup") { exportarCopiaSeguranca(b); return; }
     if (b.dataset.acao === "d-limpar") { filtroDash = { orgao: "", lote: "", situacao: "andamento", municipio: "", de: "", ate: "" }; renderDashboard(); }
     if (b.dataset.acao === "d-xlsx") {
       var ests = linhasEstruturas(pedidosDash());
@@ -898,7 +939,7 @@
       if (podeRegistrarOS(p)) acoes += '<button class="btn peq" data-acao="os-fiscais" data-id="' + esc(p.id) + '">' + (p.os && p.os.numero ? "OS e fiscais" : "Registrar OS e fiscais") + "</button>";
       if ((eu.perfil === "gestor") || (eu.perfil === "unidade" && p.autorUid === eu.uid && p.status === "rascunho"))
         acoes += '<button class="btn perigo peq" data-acao="excluir" data-id="' + esc(p.id) + '">Excluir</button>';
-      return '<tr><td class="cod">' + esc(p.numero) + "</td><td>" + selStatus(p.status) + "</td><td>" + esc(p.orgao) + " / " + esc(p.unidade) +
+      return '<tr><td class="cod">' + esc(p.numero) + "</td><td>" + selStatus(p.status) + (regraAnterior(p) ? '<br><small class="tag-regra" title="Calculado sem desconto nos itens de tempo (Grupo II). Ao salvar de novo, passa para a regra do TR.">regra anterior</small>' : "") + "</td><td>" + esc(p.orgao) + " / " + esc(p.unidade) +
         '<br><small style="color:var(--suave)">' + esc(p.autorNome || "") + "</small></td><td>" + esc(p.evento) + (p.municipio ? '<br><small style="color:var(--suave)">' + esc(p.municipio) + "</small>" : "") +
         "</td><td>" + esc(rotuloLoteAta(p)) + '</td><td class="num">' + esc(p.dias) + '</td><td class="num"><b>' + num(r.total) + "</b></td>" +
         "<td>" + (p.os && p.os.numero ? esc(p.os.numero) : "—") + (nomesFiscaisDe(p).length ? '<br><small style="color:var(--suave)">Fiscal: ' + esc(nomesFiscaisDe(p).join(", ")) + "</small>" : "") + '</td><td><div class="linha-acoes">' + acoes + "</div></td></tr>";
@@ -924,7 +965,7 @@
     var p = pedidos.filter(function (x) { return x.id === b.dataset.id; })[0];
     var a = b.dataset.acao;
     if (a === "recarregar") { carregarDados().then(renderPedidos); return; }
-    if (a === "abrir") { rascunho = clonar(p); salvarRascunho(); if (abasDoPerfil().some(function (x) { return x[0] === "pedido"; })) abrirAba("pedido"); else abrirVisualizacao(p); }
+    if (a === "abrir") { rascunho = prepararEdicao(clonar(p)); salvarRascunho(); if (abasDoPerfil().some(function (x) { return x[0] === "pedido"; })) abrirAba("pedido"); else abrirVisualizacao(p); }
     else if (a === "xlsx") gerarPlanilhaFiscalizacao(p);
     else if (a === "gerir") abrirGestao(p);
     else if (a === "os-fiscais") abrirOsFiscais(p, b);
@@ -942,7 +983,7 @@
     var r = calcularSalvo(p);
     modalEl.dataset.tipo = "ver";
     modalEl.innerHTML = '<div class="modal-caixa"><div class="modal-topo"><div><h2>Pedido ' + esc(p.numero) + "</h2><p class=\"dica\" style=\"margin:0\">" + selStatus(p.status) + " · " +
-      esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + esc(p.dias) + " dia(s) · " + esc(rotuloLoteAta(p)) + " · total " + rs(r.total) + "</p></div>" +
+      esc(p.orgao) + " / " + esc(p.unidade) + " · " + esc(p.evento) + " · " + esc(p.dias) + " dia(s) · " + esc(rotuloLoteAta(p)) + " · total " + rs(r.total) + " · desconto no Grupo II: " + (r.descontoGrupoII ? "sim (regra do TR)" : "não (regra anterior)") + "</p></div>" +
       '<button class="btn sec" data-acao="fechar-modal">Fechar</button></div><div class="m-res">' +
       r.estruturas.map(function (e) {
         var idx = r.estruturas.indexOf(e); var lc = localDe(p, e.estrutura, idx); var pm = podeMarcarLocal(p);
@@ -967,9 +1008,30 @@
       '<label>Nº do contrato (opcional)<input id="g-contrato" value="' + esc(p.contrato || "") + '"></label></div>' +
       '<div class="ata-info" style="margin-top:14px"><b>Registrado pela unidade demandante</b><br>OS: ' + (p.os && p.os.numero ? esc(p.os.numero) + (p.os.data ? " de " + dataBR(p.os.data) : "") : "ainda não registrada") +
       "<br>Fiscais: " + (nf.length ? esc(nf.join(", ")) : "ainda não designados") + "</div>" +
+      blocoRegraGestao(p) +
       '<p class="dica" style="margin-top:10px">Ao marcar "Aprovado", o autor deixa de poder editar o pedido e a unidade demandante passa a poder registrar a OS e designar os fiscais.</p>' +
       '<div class="linha-acoes"><button class="btn" data-acao="gerir-salvar">Salvar</button></div></div></div>';
     modalEl.classList.add("aberto"); document.body.style.overflow = "hidden";
+  }
+  function valoresRegraTR(p) { var q = clonar(p); q.regraCalculo = FoliaCalc.REGRA_ATUAL; return FoliaCalc.calcularPedido(q, fonteDesconto(q), IDX, R); }
+  function blocoRegraGestao(p) {
+    if (!regraAnterior(p)) return "";
+    var antes = calcularSalvo(p), depois = valoresRegraTR(p);
+    return '<div class="aviso" style="margin-top:14px"><b>Cálculo pela regra anterior</b> (sem desconto nos itens de tempo): ' + rs(antes.total) +
+      ". Pela regra do TR (desconto do lote em todos os itens): <b>" + rs(depois.total) + "</b> (" + (depois.total <= antes.total ? "redução de " : "aumento de ") + rs(Math.abs(FoliaCalc.arred(depois.total - antes.total))) + ")." +
+      '<div class="linha-acoes" style="margin-top:8px"><button class="btn sec" data-acao="gerir-recalcular">Recalcular pela regra do TR</button></div></div>';
+  }
+  function recalcularRegra(botao) {
+    var p = pedidoEmGestao; var antes = calcularSalvo(p), depois = valoresRegraTR(p);
+    if (!confirm("Recalcular o pedido " + p.numero + " pela regra do TR?\n\nValor atual: " + rs(antes.total) + "\nNovo valor: " + rs(depois.total) +
+      "\n\nA alteração fica registrada no histórico e não pode ser desfeita pela plataforma.")) return;
+    var campos = { regraCalculo: FoliaCalc.REGRA_ATUAL, totais: { grupoI: depois.totalI, grupoII: depois.totalII, total: depois.total } };
+    ocupado(botao, true);
+    N.atualizarPedido(p.id, campos).then(function () {
+      Object.assign(p, campos);
+      N.registrar("pedido_recalculado", p.numero, "Regra do TR (desconto também no Grupo II): " + rs(antes.total) + " → " + rs(depois.total));
+      fecharModal(); renderPedidos(); toast("Pedido " + p.numero + " recalculado: " + rs(depois.total) + ".");
+    }, function (er) { toast(er.message); ocupado(botao, false); });
   }
   function salvarGestao(botao) {
     var p = pedidoEmGestao;
@@ -1337,7 +1399,7 @@
   // =====================================================================
   var ACOES = { pedido_criado: "Pedido criado", pedido_enviado: "Pedido enviado", pedido_alterado: "Pedido alterado", pedido_gestao: "Gestão do pedido", pedido_excluido: "Pedido excluído",
     ata_cadastrada: "Ata cadastrada", ata_alterada: "Ata alterada", ata_desativada: "Ata desativada", ata_reativada: "Ata reativada", usuario_alterado: "Usuário alterado",
-    lote_alterado: "Lote alterado", lotes_importados: "Lotes importados", local_marcado: "Local marcado", local_removido: "Local removido" };
+    lote_alterado: "Lote alterado", lotes_importados: "Lotes importados", local_marcado: "Local marcado", local_removido: "Local removido", pedido_recalculado: "Pedido recalculado (regra do TR)", copia_seguranca: "Cópia de segurança exportada" };
   function renderHistorico() {
     var el = document.getElementById("aba-historico");
     el.innerHTML = '<div class="card"><h2>Histórico de alterações</h2><p class="dica">Últimos 200 registros. O histórico não pode ser editado nem apagado.</p><div id="hist-corpo" class="vazio">Carregando…</div></div>';
@@ -1356,7 +1418,7 @@
     var opG = '<option value="">Todos os grupos</option>' + Object.keys(D.grupos).map(function (g) { return '<option value="' + g + '">' + g + " — " + esc(D.grupos[g]) + "</option>"; }).join("");
     el.innerHTML = '<div class="card"><h2>Catálogo de composições</h2><p class="dica">' + esc(D.meta.fonte) + " · BDI " + pct(D.meta.bdi) + " · Data-base: " + esc(D.meta.data_base) + "</p>" +
       '<div class="filtros"><input id="cat-busca" type="search" placeholder="Buscar por palavras ou código" value="' + esc(buscaCatalogo.termo) + '"><select id="cat-grupo">' + opG + "</select>" +
-      '<select id="cat-calc"><option value="">Todos os tipos</option><option value="I">Física (com desconto)</option><option value="II">Tempo (sem desconto)</option><option value="PENDENTE">Pendente</option></select></div>' +
+      '<select id="cat-calc"><option value="">Todos os tipos</option><option value="I">Física (50 + dias + 35)</option><option value="II">Tempo (diária/turno)</option><option value="PENDENTE">Pendente</option></select></div>' +
       '<p class="dica" id="cat-cont"></p><div class="rolagem" style="max-height:640px"><table class="tabela"><thead><tr><th>Código</th><th>Descrição</th><th>Und</th><th class="num">Sem BDI</th><th class="num">Com BDI</th><th>Tipo</th></tr></thead><tbody id="cat-linhas"></tbody></table></div></div>';
     document.getElementById("cat-grupo").value = buscaCatalogo.grupo; document.getElementById("cat-calc").value = buscaCatalogo.calculo;
     desenharCatalogo();
@@ -1415,7 +1477,8 @@
     var cnpj = p.lote ? p.lote.cnpj : (p.ata && p.ata.cnpj) || "";
 
     var L2 = [["PLANILHA ORÇAMENTÁRIA — OS nº " + osNum + " — Pedido " + p.numero], ["Lote " + nn(loteNum) + " — " + nomeLote(loteNum) + " · ARP " + arpNum + " · " + fornecedor + " · Desconto do lote " + pct(fonte.desconto)],
-      ["Dias de realização informados: " + p.dias + " · Dias para medição: " + r.diasMedicao + " (mínimo 3, TR 7.1.1.1.2.7)"], [],
+      ["Dias de realização informados: " + p.dias + " · Dias para medição: " + r.diasMedicao + " (mínimo 3, TR 7.1.1.1.2.7)"],
+      ["Regra de cálculo: " + (r.descontoGrupoII ? "desconto do lote em todos os itens, inclusive no Grupo II (TR 5.6.1.1 e 5.6.1.3)" : "regra anterior — Grupo II sem desconto")], [],
       ["GRUPO I — Unidade de fornecimento por diárias equivalentes (m, m², m³, kit, un etc.)"],
       ["Estrutura", "Seção", "Código", "Descrição", "Und", "Quantidade", "PU referencial c/ BDI", "Desconto", "PU contratado (PC)", "Valor total do item (Q×PC)", "DC (Valor ÷ 100)", "Dias (DE)", "Mob./Desm. (MD)", "Unidades (DE+MD)", "Subtotal (DC × Unidades)"]];
     var iniI = L2.length; var itensFisc = [];
@@ -1433,7 +1496,7 @@
     var fimI = L2.length;
     L2.push(["TOTAL GRUPO I", "", "", "", "", "", "", "", "", "", "", "", "", "", { v: r.totalI, f: fimI > iniI ? "SUM(O" + (iniI + 1) + ":O" + fimI + ")" : "0", z: M }]);
     var linTotI = L2.length;
-    L2.push([], ["GRUPO II — Unidade de fornecimento por intervalo de tempo (diárias, turnos) — sem desconto"], ["Estrutura", "Seção", "Código", "Descrição", "Und", "Quantidade", "Preço referencial", "Desconto", "Preço contratado", "Valor"]);
+    L2.push([], ["GRUPO II — Unidade de fornecimento por intervalo de tempo (diárias, turnos) — " + (r.descontoGrupoII ? "com o desconto do lote, sem a fórmula 50 + dias + 35 (TR 7.1.1.1.2.11)" : "sem desconto (regra anterior)")], ["Estrutura", "Seção", "Código", "Descrição", "Und", "Quantidade", "Preço referencial", "Desconto", "Preço contratado", "Valor"]);
     var iniII = L2.length;
     r.estruturas.forEach(function (e) {
       e.linhas.forEach(function (l) {
@@ -1516,13 +1579,13 @@
       cons.push([g.lote ? g.lote.numero : "—", g.lote ? g.lote.nome : "Pedidos anteriores aos lotes", at ? at.numero : Object.keys(g.atas).join(", "), base.fornecedor || "", base.cnpj || "",
         { v: base.desconto || 0, z: P }, g.n, { v: g.I, z: M }, { v: g.II, z: M }, { v: g.total, z: M }, vf === null ? "" : { v: vf, z: M }, vf === null ? "" : { v: vf - g.total, f: "K" + n + "-J" + n, z: M }]);
     });
-    var peds = [["Pedido", "Situação", "OS", "Órgão", "Unidade", "Autor", "Evento", "Município", "Início", "Fim", "Dias", "Lote", "Ata", "Fornecedor", "Desconto", "Grupo I", "Grupo II", "Total"]];
+    var peds = [["Pedido", "Situação", "OS", "Órgão", "Unidade", "Autor", "Evento", "Município", "Início", "Fim", "Dias", "Lote", "Ata", "Fornecedor", "Desconto", "Grupo I", "Grupo II", "Total", "Regra de cálculo"]];
     var itens = [["Pedido", "Situação", "Órgão", "Evento", "Lote", "Ata", "Estrutura", "Código", "Descrição", "Und", "Tipo", "Quantidade", "PU ref.", "Desconto", "PU contratado", "Unidades", "Valor (R$)"]];
     pedidos.forEach(function (p) {
       var r = calcularSalvo(p); var f = fonteDesconto(p) || {};
       var lt = p.lote ? p.lote.numero : (p.ata && p.ata.lote); var arp = p.ata && p.ata.numero || "";
       peds.push([p.numero, STATUS[p.status], p.os && p.os.numero || "", p.orgao, p.unidade, p.autorNome || "", p.evento, p.municipio, dataBR(p.inicio), dataBR(p.fim), p.dias, lt, arp, f.fornecedor || "",
-        { v: f.desconto || 0, z: P }, { v: r.totalI, z: M }, { v: r.totalII, z: M }, { v: r.total, z: M }]);
+        { v: f.desconto || 0, z: P }, { v: r.totalI, z: M }, { v: r.totalII, z: M }, { v: r.total, z: M }, r.descontoGrupoII ? "TR (desconto em todos os itens)" : "Anterior (Grupo II sem desconto)"]);
       r.estruturas.forEach(function (e) {
         e.linhas.forEach(function (l) {
           if (!l.calc) return;
@@ -1532,7 +1595,7 @@
       });
     });
     XLSX.utils.book_append_sheet(wb, montarAba(cons, [6, 40, 12, 30, 20, 10, 10, 15, 15, 17, 20, 15]), "Consolidado por Lote");
-    XLSX.utils.book_append_sheet(wb, montarAba(peds, [18, 18, 12, 8, 16, 22, 26, 14, 11, 11, 6, 6, 12, 28, 10, 14, 14, 14]), "Pedidos");
+    XLSX.utils.book_append_sheet(wb, montarAba(peds, [18, 18, 12, 8, 16, 22, 26, 14, 11, 11, 6, 6, 12, 28, 10, 14, 14, 14, 30]), "Pedidos");
     XLSX.utils.book_append_sheet(wb, montarAba(itens, [18, 16, 8, 22, 6, 12, 22, 15, 60, 6, 6, 11, 12, 9, 12, 9, 14]), "Itens");
     XLSX.writeFile(wb, "FOLIA_consolidado_" + hoje() + ".xlsx");
     toast("Consolidado gerado.");

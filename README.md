@@ -77,7 +77,9 @@ Rascunho → Enviado para aprovação → Aprovado (CLIC/CPLAM) → Em fiscaliza
   - PU contratado = ARRED(PU c/ BDI × (1 − desconto); 2)
   - Valor = ARRED(Qtd × PU contratado ÷ 100 × (50 + dias + 35); 2)
   - Mínimo de 3 dias.
-- **Grupo II (diária ou turno):** Valor = Qtd × PU c/ BDI, sem desconto.
+- **Grupo II (diária ou turno):** PU contratado = ARRED(PU c/ BDI × (1 − desconto); 2) e Valor = ARRED(Qtd × PU contratado; 2), sem a fórmula 50 + dias + 35 (TR 5.6.1.1, 5.6.1.3 e 7.1.1.1.2.11).
+- **Regra de cálculo por pedido (`regraCalculo`):** pedidos salvos antes dessa correção não têm o campo e continuam pela regra anterior (Grupo II sem desconto), para que nenhum valor mude sozinho. Ao serem salvos de novo pelo autor, ou recalculados pelo gestor em "Gerir", passam a `regraCalculo: 2` (regra do TR). Pedidos novos já nascem com `regraCalculo: 2`.
+- **Cópia de segurança:** Gestor e Governança têm, no Dashboard, o botão "Exportar cópia de segurança", que baixa pedidos, lotes, atas e usuários em JSON (contém nomes e e-mails: guardar em local restrito).
 - **CHP/CHI:** classificação pendente; não somam.
 
 ## Manual do usuário

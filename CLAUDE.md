@@ -19,7 +19,9 @@ Registro de Preços, e a plataforma gera a planilha de fiscalização da impleme
 ## Regras de negócio já decididas
 - O desconto pertence ao LOTE (não à ata). A ata agrupa lotes de um mesmo fornecedor/CNPJ.
 - Só lotes homologados entram no pedido.
-- O desconto incide apenas nos itens que NÃO têm unidade de medida de tempo.
+- O desconto do lote incide em TODOS os itens, inclusive nos de tempo (diária/turno: vigilância, limpeza, apoio), conforme TR 5.6.1.1 e 5.6.1.3.
+  Os itens de tempo só não usam a fórmula de unidades equivalentes 50 + dias + 35 (TR 7.1.1.1.2.11). (Corrigido em 30/12/2026; antes o Grupo II ficava sem desconto.)
+- Pedidos antigos guardam a regra em `regraCalculo` (ausente = regra anterior). Não recalcular valores salvos sem ação do autor ou do gestor.
 
 ## Acesso e papéis
 - Login individual por e-mail (um usuário por pessoa, não por unidade).

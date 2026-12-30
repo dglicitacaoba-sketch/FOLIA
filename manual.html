@@ -189,8 +189,8 @@ footer p{text-align:left;margin:4px 0}
         <tr><td><b>Estrutura</b></td><td>Conjunto montado no local do evento, como PCBOM, PEO, PRT, toldo, vestiário ou Central de Distribuição. A plataforma traz 16 estruturas-modelo, e também é possível montar uma estrutura nova.</td></tr>
         <tr><td><b>Composição</b></td><td>Cada item que forma a estrutura (piso, divisória, tomada, extintor, vigilância etc.), com código, unidade de medida e preço da Tabela Consolidada da SSP/BA.</td></tr>
         <tr><td><b>Dias de realização</b></td><td>Dias em que o evento acontece. <b>Não inclui</b> montagem e desmontagem, que já estão embutidas no cálculo. Abaixo de 3 dias, a medição considera 3.</td></tr>
-        <tr><td><b>Composição física</b></td><td>Medida em m, m², m³, unidade, kit ou conjunto. <b>Recebe o desconto do lote.</b></td></tr>
-        <tr><td><b>Composição de tempo</b></td><td>Medida em diária ou turno (vigilância, limpeza, apoio). <b>Não recebe desconto</b> e é paga pela quantidade de diárias informada.</td></tr>
+        <tr><td><b>Composição física</b></td><td>Medida em m, m², m³, unidade, kit ou conjunto. <b>Recebe o desconto do lote</b> e é medida pela fórmula de unidades equivalentes (50 + dias + 35).</td></tr>
+        <tr><td><b>Composição de tempo</b></td><td>Medida em diária ou turno (vigilância, limpeza, apoio). <b>Também recebe o desconto do lote</b> (TR 5.6.1.1 e 5.6.1.3), mas é paga pela quantidade de diárias informada, sem a fórmula 50 + dias + 35 (TR 7.1.1.1.2.11).</td></tr>
         <tr><td><b>Situação do pedido</b></td><td>Etapa em que o pedido está: Rascunho, Enviado para aprovação, Aprovado, Em fiscalização, Encerrado ou Cancelado (seção 6).</td></tr>
       </tbody>
     </table>
@@ -417,7 +417,7 @@ footer p{text-align:left;margin:4px 0}
   <div class="grid2">
     <div class="texto">
       <p>O cálculo segue o Termo de Referência (subitens 7.1.1.1.2.1 a 7.1.1.1.2.11). O preço de cada composição física corresponde a um evento de referência de 100 unidades: 50 de mobilização, 15 dias de realização e 35 de desmobilização. O pedido paga as 85 unidades fixas de montagem e desmontagem mais os dias informados.</p>
-      <div class="formula">Composição física:<br>Valor = (Quantidade × PU com desconto) ÷ 100 × (50 + dias + 35)<br><br>Composição de tempo:<br>Valor = Quantidade de diárias × PU, sem desconto</div>
+      <div class="formula">Composição física:<br>Valor = (Quantidade × PU com desconto) ÷ 100 × (50 + dias + 35)<br><br>Composição de tempo:<br>Valor = Quantidade de diárias × PU com desconto</div>
       <p>O preço com desconto é arredondado para duas casas decimais (função ARRED), e eventos com menos de 3 dias são medidos como 3 dias (88 unidades).</p>
     </div>
     <div>
@@ -430,7 +430,7 @@ footer p{text-align:left;margin:4px 0}
         <span>Unidades</span><span>50 + 5 dias + 35</span><span>90</span>
         <span class="tot">Valor no pedido</span><span class="tot">7.194,00 ÷ 100 × 90</span><span class="tot">R$ 6.474,60</span>
       </div>
-      <p class="amostra" style="margin-top:14px">Diárias de vigilância (tempo): 5 diárias × R$ 854,39 = <b>R$ 4.271,95</b>, sem desconto.</p>
+      <p class="amostra" style="margin-top:14px">Diárias de vigilância (tempo), com o mesmo desconto hipotético de 10%: PU com desconto = 854,39 × (1 − 10%) = R$ 768,95; 5 diárias × R$ 768,95 = <b>R$ 3.844,75</b>.</p>
     </div>
   </div>
 </section>
@@ -483,6 +483,7 @@ footer p{text-align:left;margin:4px 0}
   <details><summary>Não consigo mais editar o meu pedido.</summary><p>Depois que o pedido é aprovado (situação "Aprovado"), a unidade só consulta. Para corrigir, entre em contato com o gestor (CLIC/CPLAM). Pedidos de colegas da unidade também aparecem somente para consulta: apenas o autor edita.</p></details>
   <details><summary>Um colega da minha unidade não vê os meus pedidos.</summary><p>O nome da unidade no cadastro dele provavelmente está escrito de outra forma. Peça ao gestor (CLIC/CPLAM) para padronizar o nome da unidade na aba Usuários.</p></details>
   <details><summary>Uma estrutura-modelo mostra aviso de itens fora da tabela consolidada.</summary><p>Esses itens constam do orçamento original, mas não da tabela licitada, e por isso não podem ser contratados pela ata. Se forem necessários, verifique com o gestor (CLIC/CPLAM) se existe composição equivalente no catálogo e inclua-a pela busca.</p></details>
+  <details><summary>Meu pedido aparece com a etiqueta "regra anterior".</summary><p>O pedido foi salvo antes de a plataforma passar a aplicar o desconto do lote também nos itens de tempo (vigilância, limpeza e apoio), como determina o TR. Os valores dele não mudam sozinhos. Se o pedido estiver em rascunho ou enviado, abra-o: o resumo mostra o valor antigo e o novo valor; confira e salve, e ele passa para a regra do TR. Pedidos em outras situações são recalculados pelo gestor (CLIC/CPLAM), em "Gerir", com registro no histórico.</p></details>
   <details><summary>O total do pedido mudou depois de alguns dias.</summary><p>O desconto vem do lote. Se o gestor (CLIC/CPLAM) atualizar o desconto do lote, os pedidos em rascunho ou enviados passam a usar o novo desconto quando forem abertos e salvos novamente.</p></details>
   <details><summary>O botão de localização não funciona.</summary><p>Confirme que a permissão de localização está liberada para o site e que o GPS do celular está ligado. Em locais fechados, a precisão cai; nesse caso, toque no ponto do mapa ou digite as coordenadas.</p></details>
   <details><summary>Aparece "Você não tem permissão para esta operação".</summary><p>A operação não é permitida para o seu perfil ou para a situação atual do pedido (seção 3). Se entender que deveria ter acesso, procure o gestor (CLIC/CPLAM).</p></details>
